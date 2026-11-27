@@ -1,0 +1,164 @@
+/**
+ * Store central de la aplicación.
+ *
+ * - Carga todas las colecciones en memoria al arrancar (los volúmenes son pequeños).
+ * - Cada escritura actualiza la memoria y se persiste en el adaptador (write-through).
+ * - Emite un evento 'change' para que la interfaz se actualice.
+ * - Todos los registros llevan `updatedAt` (y `deleted` si se quisiera sync con borrado lógico)
+ *   para facilitar una futura sincronización entre dispositivos.
+ */
+import { COLLECTIONS, createAdapter } from './db.js';
+import { uid } from './utils.js';
+
+export const SCHEMA_VERSION = 2;
+
+export const DEFAULT_SETTINGS = {
+  id: 'settings',
+  name: '',
+  streak: {
+    minPercent: 50,      // % mínimo de tareas obligatorias para que un día cuente
+    restWeekdays: [],    // días de descanso fijos (0 = lunes)
+    freezesPerWeek: 1,   // días "sin cumplir" permitidos por semana sin romper la racha
+  },
+  dayWindow: { start: '08:00', end: '23:00' }, // franja para calcular tiempo libre
+  workHoursTarget: 40,
+  restDays: [],          // días de descanso personales marcados a mano ('YYYY-MM-DD')
+  updatedAt: 0,
+};
+
+export const DEFAULT_CATEGORIES = [
+  { name: 'Estudios', color: '#4C8DFF' },
+  { name: 'Trabajo', color: '#F5A524' },
+  { name: 'Salud y ejercicio', color: '#2ECC8F' },
+  { name: 'Vida personal', color: '#B07CFF' },
+  { name: 'Ocio', color: '#FF7A59' },
+  { name: 'Desarrollo personal', color: '#E8C25A' },
+  { name: 'Otros', color: '#8A94A6' },
+];
+
+class Store extends EventTarget {
+  constructor() {
+    super();
+    this.data = Object.fromEntries(COLLECTIONS.map((c) => [c, new Map()]));
+    this.adapter = null;
+    this.ready = false;
+    this.rev = 0; // se incrementa en cada cambio (útil para cachear cálculos)
+  }
+
+  async init(adapter) {
+    this.adapter = adapter || (await createAdapter());
+    for (const name of COLLECTIONS) {
+      const rows = await this.adapter.getAll(name);
+      this.data[name] = new Map(rows.map((r) => [r.id, r]));
+    }
+    await this._migrate();
+    await this._seed();
+    this.ready = true;
+  }
+
+  /** Migraciones de esquema: añadir aquí pasos cuando cambie la estructura. */
+  async _migrate() {
+    const meta = this.data.meta.get('schema') || { id: 'schema', version: 0 };
+    if (meta.version < SCHEMA_VERSION) {
+      // v0 -> v1: estructura inicial. v1 -> v2: colecciones nuevas de estudio (vacías), nada que transformar.
+      meta.version = SCHEMA_VERSION;
+      await this.put('meta', meta, { silent: true });
+    }
+  }
+
+  async _seed() {
+    if (!this.data.settings.has('settings')) {
+      await this.put('settings', structuredClone(DEFAULT_SETTINGS), { silent: true });
+    }
+    if (!this.data.categories.size && !this.data.meta.get('seeded')) {
+      const now = Date.now();
+      await this.putMany('categories', DEFAULT_CATEGORIES.map((c, i) => ({
+        id: uid('cat'), ...c, order: i, createdAt: now, updatedAt: now,
+      })), { silent: true });
+      await this.put('meta', { id: 'seeded', at: now }, { silent: true });
+    }
+  }
+
+  // ---------- Lectura ----------
+  all(name) { return [...this.data[name].values()]; }
+  get(name, id) { return this.data[name].get(id); }
+  get settings() {
+    const s = this.data.settings.get('settings') || DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, ...s, streak: { ...DEFAULT_SETTINGS.streak, ...s.streak } };
+  }
+
+  // ---------- Escritura ----------
+  async put(name, record, { silent = false } = {}) {
+    const now = Date.now();
+    const rec = { ...record, updatedAt: now, createdAt: record.createdAt || now };
+    this.data[name].set(rec.id, rec);
+    this.rev += 1;
+    try {
+      await this.adapter.put(name, rec);
+    } catch (err) {
+      console.error('[store] error guardando', name, err);
+      this._emitError(err);
+    }
+    if (!silent) this._emit(name);
+    return rec;
+  }
+
+  async putMany(name, records, { silent = false } = {}) {
+    const now = Date.now();
+    const recs = records.map((r) => ({ ...r, updatedAt: now, createdAt: r.createdAt || now }));
+    recs.forEach((r) => this.data[name].set(r.id, r));
+    this.rev += 1;
+    try { await this.adapter.putMany(name, recs); } catch (err) { this._emitError(err); }
+    if (!silent) this._emit(name);
+    return recs;
+  }
+
+  async remove(name, id, { silent = false } = {}) {
+    this.data[name].delete(id);
+    this.rev += 1;
+    try { await this.adapter.remove(name, id); } catch (err) { this._emitError(err); }
+    if (!silent) this._emit(name);
+  }
+
+  async removeMany(name, ids) {
+    this.rev += 1;
+    for (const id of ids) {
+      this.data[name].delete(id);
+      try { await this.adapter.remove(name, id); } catch (err) { this._emitError(err); }
+    }
+    this._emit(name);
+  }
+
+  async updateSettings(patch) {
+    const s = this.settings;
+    return this.put('settings', { ...s, ...patch, streak: { ...s.streak, ...(patch.streak || {}) } });
+  }
+
+  /** Sustituye todos los datos (restaurar copia de seguridad) */
+  async replaceAll(dump) {
+    for (const name of COLLECTIONS) {
+      await this.adapter.clear(name);
+      const rows = Array.isArray(dump[name]) ? dump[name] : [];
+      this.data[name] = new Map(rows.map((r) => [r.id, r]));
+      this.rev += 1;
+      if (rows.length) await this.adapter.putMany(name, rows);
+    }
+    await this._migrate();
+    await this._seed();
+    this._emit('*');
+  }
+
+  dump() {
+    return Object.fromEntries(COLLECTIONS.map((c) => [c, this.all(c)]));
+  }
+
+  _emit(collection) {
+    this.dispatchEvent(new CustomEvent('change', { detail: { collection } }));
+  }
+
+  _emitError(error) {
+    this.dispatchEvent(new CustomEvent('error', { detail: { error } }));
+  }
+}
+
+export const store = new Store();
