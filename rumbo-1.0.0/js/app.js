@@ -1,0 +1,200 @@
+/**
+ * Punto de entrada de Rumbo.
+ * Arranca el almacenamiento, el router y la interfaz, y conecta eventos globales.
+ *
+ * Arquitectura (ver docs/ARQUITECTURA.md):
+ *   core/    → almacenamiento, estado, router, fechas, validación (sin interfaz)
+ *   domain/  → lógica de negocio pura (tareas, objetivos, rachas, logros, turnos, ICS…)
+ *   ui/      → componentes, formularios y vistas (solo presentación)
+ */
+import { store } from './core/store.js';
+import { requestPersistence } from './core/db.js';
+import { Router } from './core/router.js';
+import { debounce, haptic } from './core/utils.js';
+import { today } from './core/date.js';
+import { icon } from './ui/components/icons.js';
+import { toast, celebrate, sparks } from './ui/components/overlay.js';
+import { evaluateAchievements } from './domain/achievements.js';
+import { toggleDone, isDone } from './domain/tasks.js';
+import { openTaskForm } from './ui/forms/taskForm.js';
+import { openShiftForm } from './ui/forms/shiftForm.js';
+import { home } from './ui/views/home.js';
+import { tasks } from './ui/views/tasks.js';
+import { goals } from './ui/views/goals.js';
+import { agenda } from './ui/views/agenda.js';
+import { work } from './ui/views/work.js';
+import { progress } from './ui/views/progress.js';
+import { settings } from './ui/views/settings.js';
+
+const VIEWS = { home, tasks, goals, agenda, work, progress, settings };
+const TABS = [
+  ['home', 'Hoy', 'home'],
+  ['tasks', 'Tareas', 'list'],
+  ['goals', 'Objetivos', 'target'],
+  ['agenda', 'Agenda', 'calendar'],
+  ['work', 'Trabajo', 'briefcase'],
+];
+
+const router = new Router(VIEWS, 'home');
+const $header = document.getElementById('header');
+const $view = document.getElementById('view');
+const $tabbar = document.getElementById('tabbar');
+let current = { name: 'home', params: {} };
+let lastDay = today();
+
+const ctx = {
+  get params() { return current.params; },
+  go: (name, params) => router.go(name, params),
+  refresh: () => render(),
+};
+
+function renderTabbar() {
+  const active = VIEWS[current.name]?.back || current.name;
+  $tabbar.innerHTML = TABS.map(([id, label, ic]) =>
+    `<button class="tab ${active === id ? 'active' : ''}" data-nav="${id}" aria-label="${label}">${icon(ic)}<span>${label}</span></button>`).join('');
+}
+
+function render({ animate = false } = {}) {
+  const view = VIEWS[current.name];
+  try {
+    $header.innerHTML = view.header?.(current.params) || '';
+    $view.innerHTML = view.render(current.params);
+    view.mount?.($view, ctx);
+  } catch (err) {
+    console.error(err);
+    $view.innerHTML = `<div class="card errors">Ha ocurrido un error al mostrar esta pantalla: ${String(err.message)}</div>`;
+  }
+  if (animate) {
+    $view.style.animation = 'none';
+    void $view.offsetWidth;
+    $view.style.animation = '';
+  }
+  renderTabbar();
+}
+
+const rerender = debounce(() => render(), 30);
+const checkAchievements = debounce(async () => {
+  const fresh = await evaluateAchievements();
+  if (fresh.length) celebrate(fresh);
+}, 400);
+
+// ---------- Acciones globales (delegación de eventos) ----------
+const globalActions = {
+  /** Marca/desmarca con animación y luego guarda */
+  async 'toggle-task'(el) {
+    const task = store.get('tasks', el.dataset.id);
+    if (!task) return;
+    const date = el.dataset.date || null;
+    const willBeDone = !isDone(task.id, date);
+    el.classList.toggle('on', willBeDone);
+    el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    el.closest('.task')?.classList.toggle('done', willBeDone);
+    if (willBeDone) {
+      haptic(12);
+      const r = el.getBoundingClientRect();
+      sparks(getComputedStyle(el).getPropertyValue('--c').trim() || '#4C8DFF', r.left + r.width / 2, r.top + r.height / 2, 10);
+    }
+    await new Promise((res) => setTimeout(res, 380)); // deja ver la animación antes de reordenar
+    await toggleDone(task, date);
+  },
+  'open-task'(el) {
+    const task = store.get('tasks', el.dataset.id);
+    if (task) openTaskForm({ task, date: el.dataset.date || null });
+  },
+  'open-shift'(el) {
+    const s = store.get('shifts', el.dataset.id);
+    if (s) openShiftForm({ shift: s });
+  },
+};
+
+document.addEventListener('click', (e) => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav && !nav.closest('.sheet')) {
+    const params = nav.dataset.tab ? { tab: nav.dataset.tab } : {};
+    router.go(nav.dataset.nav, params);
+    return;
+  }
+  const el = e.target.closest('[data-action]');
+  if (!el || el.closest('.sheet')) return;
+  const name = el.dataset.action;
+  const view = VIEWS[current.name];
+  const fn = view.actions?.[name] || globalActions[name];
+  if (!fn) return;
+  e.preventDefault();
+  Promise.resolve(fn(el, e, ctx)).catch((err) => { console.error(err); toast(err.message || 'Algo ha fallado'); });
+});
+
+document.getElementById('fab').addEventListener('click', () => {
+  // Contexto: en «Trabajo» el + añade un turno; en el resto, una actividad
+  if (current.name === 'work') openShiftForm({ date: today() });
+  else if (current.name === 'agenda') openTaskForm({ date: current.params.d || today(), preset: { date: current.params.d || today() } });
+  else if (current.name === 'tasks' && current.params.f === 'pending') openTaskForm({ preset: { date: null } });
+  else openTaskForm();
+});
+
+router.addEventListener('route', (e) => {
+  const changed = e.detail.name !== current.name;
+  current = e.detail;
+  render({ animate: changed });
+  if (changed) window.scrollTo({ top: 0 });
+  // Enlace directo para crear una actividad: #/home?new=1&title=…&priority=1
+  // (lo usan los accesos directos del icono y sirve para Atajos de iOS)
+  if (current.params.new) {
+    const { title = '', priority } = current.params;
+    history.replaceState(null, '', `#/${current.name}`);
+    current = { ...current, params: {} };
+    setTimeout(() => openTaskForm({ preset: { title, priority: priority ? Number(priority) : null } }), 150);
+  }
+});
+
+store.addEventListener('change', () => { rerender(); checkAchievements(); });
+store.addEventListener('error', () => toast('No se pudo guardar. Revisa el espacio del dispositivo.'));
+
+// Si la app se queda abierta y cambia el día, refrescar
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && today() !== lastDay) { lastDay = today(); render(); }
+});
+
+window.addEventListener('unhandledrejection', (e) => {
+  console.error(e.reason);
+  if (e.reason?.errors) toast(e.reason.errors[0]);
+});
+
+async function boot() {
+  try {
+    await store.init();
+  } catch (err) {
+    console.error(err);
+    $view.innerHTML = `<div class="card errors">No se pudo abrir el almacenamiento local: ${err.message}</div>`;
+    return;
+  }
+  requestPersistence();
+  router.start();
+  document.body.classList.add('ready');
+  document.getElementById('splash')?.remove();
+  checkAchievements();
+
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const sw = reg.installing;
+        sw?.addEventListener('statechange', () => {
+          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
+            toast('Hay una versión nueva', { action: 'Actualizar', duration: 8000, onAction: () => sw.postMessage('skipWaiting') });
+          }
+        });
+      });
+    }).catch((err) => console.warn('[sw]', err));
+    // Recargar solo cuando una versión nueva sustituye a otra (no en la primera instalación)
+    const hadController = !!navigator.serviceWorker.controller;
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+    });
+  }
+}
+
+// Exponer para depuración desde la consola
+window.rumbo = { store, router };
+
+boot();
