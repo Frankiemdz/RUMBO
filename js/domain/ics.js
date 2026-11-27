@@ -100,14 +100,15 @@ export function shiftToEvent(s) {
 }
 
 export function studyToEvent(s, subjectName = '') {
+  const isHobby = s.kind === 'hobby';
   const start = Number(s.start.slice(0, 2)) * 60 + Number(s.start.slice(3));
   let end = Number(s.end.slice(0, 2)) * 60 + Number(s.end.slice(3));
   if (end <= start) end += 1440;
   return {
     uid: `${s.id}@${DOMAIN}`,
-    title: `Estudio${subjectName ? ` · ${subjectName}` : ''}${s.topic ? ` · ${s.topic}` : ''}`,
+    title: `${isHobby ? (subjectName || 'Hobby') : `Estudio${subjectName ? ` · ${subjectName}` : ''}`}${s.topic ? ` · ${s.topic}` : ''}`,
     description: s.notes || '',
-    categories: 'Estudio',
+    categories: isHobby ? 'Hobbies' : 'Estudio',
     start: minToDT(s.date, start),
     end: minToDT(s.date, end),
     sequence: Math.floor((s.updatedAt || Date.now()) / 1000) % 100000,

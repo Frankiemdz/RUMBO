@@ -1,16 +1,17 @@
-/** Progreso: estadísticas, historial y «Mis logros». */
+/** Datos: porcentajes, horas, rachas, historial y «Mis logros». */
 import { store } from '../../core/store.js';
 import { esc, pct } from '../../core/utils.js';
 import { today, monthDates, weekday, fromISO, addMonths, formatPeriod, formatShort, formatLong } from '../../core/date.js';
 import { icon } from '../components/icons.js';
-import { segmented, medal, empty, ring } from '../components/components.js';
+import { segmented, medal, empty, ring, barLine } from '../components/components.js';
 import { weeklySeries, monthlySeries, monthHeatmap, habitEvolution, completionHistory, monthLabelShort, weekStats, monthStats } from '../../domain/stats.js';
 import { computeStreaks } from '../../domain/streaks.js';
-import { allAchievements, TIERS } from '../../domain/achievements.js';
-import { completedGoals, PERIODS } from '../../domain/goals.js';
+import { allAchievements, TIERS, recentAchievements } from '../../domain/achievements.js';
+import { completedGoals, PERIODS, periodProgress } from '../../domain/goals.js';
+import { minutesInRange } from '../../domain/shifts.js';
 import { categoryColor } from '../../domain/categories.js';
-import { totalStudiedMinutes, weekSummary } from '../../domain/study.js';
-import { formatDuration } from '../../core/date.js';
+import { weekSummary } from '../../domain/study.js';
+import { formatDuration, weekDates } from '../../core/date.js';
 
 const bars = (series, labelFn, color) => `<div class="bars">${series.map((s) =>
   `<div class="b"><i style="height:${Math.max(3, s.percent * 100)}%;--c:${color}" data-v="${s.total ? pct(s.percent) + '%' : ''}"></i><span>${labelFn(s)}</span></div>`).join('')}</div>`;
@@ -26,6 +27,10 @@ function statsView(params) {
   const unlocked = store.data.achievements.size;
   const w = weekStats();
   const m = monthStats();
+  const wk = weekDates(today());
+  const study = weekSummary(today(), 'study');
+  const hobby = weekSummary(today(), 'hobby');
+  const recent = recentAchievements(4);
 
   const cells = [...Array(weekday(days[0])).fill(null), ...heat].map((d) => d
     ? `<div class="d s-${d.status} ${d.date === today() ? 'today' : ''}" style="--p:${d.total ? d.done / d.total : 0}" title="${d.done}/${d.total}">${fromISO(d.date).getDate()}</div>`
@@ -33,14 +38,31 @@ function statsView(params) {
 
   return `
     <div class="grid-2" style="margin-top:12px">
-      <div class="card tight row">${ring(w.percent, { size: 56, stroke: 6, color: 'var(--violet)', font: 13 })}<div><span class="label">Semana</span><div class="hint">${w.done}/${w.total}</div></div></div>
-      <div class="card tight row">${ring(m.percent, { size: 56, stroke: 6, color: 'var(--blue)', font: 13 })}<div><span class="label">Mes</span><div class="hint">${m.done}/${m.total}</div></div></div>
-      <div class="card tight"><span class="label">Racha actual</span><div class="big tnum">${streak.current} <small class="faint" style="font-size:14px">días</small></div><div class="hint">Comodines esta semana: ${streak.freezesLeft}</div></div>
-      <div class="card tight"><span class="label">Mejor racha</span><div class="big tnum">${streak.best} <small class="faint" style="font-size:14px">días</small></div><div class="hint">${unlocked} medallas · ${goalsDone.length} objetivos</div></div>
+      <div class="card tight row">${ring(w.percent, { size: 56, stroke: 6, color: 'var(--violet)', font: 13 })}<div><span class="label">Esta semana</span><div class="hint">${w.done} de ${w.total} tareas</div></div></div>
+      <div class="card tight row">${ring(m.percent, { size: 56, stroke: 6, color: 'var(--blue)', font: 13 })}<div><span class="label">Este mes</span><div class="hint">${m.done} de ${m.total} tareas</div></div></div>
+      <div class="card tight"><span class="label">Racha</span><div class="big tnum">${streak.current} <small class="faint" style="font-size:14px">días</small></div><div class="hint">Mejor: ${streak.best} · comodines: ${streak.freezesLeft}</div></div>
+      <div class="card tight"><span class="label">Tareas completadas</span><div class="big tnum">${store.data.completions.size}</div><div class="hint">${unlocked} medallas · ${goalsDone.length} objetivos</div></div>
     </div>
 
-    <div class="card tight row between" style="margin-top:12px"><div><span class="label">Estudio esta semana</span><div class="big tnum" style="font-size:20px">${formatDuration(weekSummary(today()).done)}</div></div>
-      <div style="text-align:right"><span class="label">Total estudiado</span><div class="big tnum" style="font-size:20px">${formatDuration(totalStudiedMinutes())}</div></div></div>
+    <div class="section-title"><span>Objetivos</span><button data-nav="goals" data-tab="month">Ver objetivos</button></div>
+    <div class="card stack">
+      ${[['month', 'Del mes', 'var(--green)'], ['year', 'Del año', 'var(--gold)']].map(([per, label, color]) => {
+        const pp = periodProgress(per);
+        return `<div class="stack" style="gap:6px"><div class="row between"><span class="label">${label}</span><b class="tnum">${pct(pp.percent)}%</b></div>
+          ${barLine(pp.percent, color, 'thin')}<span class="hint">${pp.count ? `${pp.done} de ${pp.count} conseguidos` : 'Sin objetivos todavía'}</span></div>`;
+      }).join('')}
+    </div>
+
+    <div class="section-title"><span>Horas esta semana</span></div>
+    <div class="grid-3">
+      <div class="card tight"><span class="label" style="color:var(--work)">Trabajo</span><div class="big tnum" style="font-size:19px">${formatDuration(minutesInRange(wk[0], wk[6]))}</div></div>
+      <div class="card tight"><span class="label" style="color:var(--violet)">Estudio</span><div class="big tnum" style="font-size:19px">${formatDuration(study.done)}</div><div class="hint">de ${formatDuration(study.planned)}</div></div>
+      <div class="card tight"><span class="label" style="color:#2EC4C4">Hobbies</span><div class="big tnum" style="font-size:19px">${formatDuration(hobby.done)}</div><div class="hint">de ${formatDuration(hobby.planned)}</div></div>
+    </div>
+    <div class="hint" style="margin:6px 4px 0">Estudio y hobbies cuentan las sesiones marcadas como hechas.</div>
+
+    ${recent.length ? `<div class="section-title"><span>Últimos logros</span><button data-action="tab" data-value="achievements">Ver todos</button></div>
+      <div class="medal-strip">${recent.map((x) => `<div class="item">${medal(x, 'sm')}<div><div class="n">${esc(x.name)}</div><div class="d">${new Date(x.unlockedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</div></div></div>`).join('')}</div>` : ''}
 
     <div class="section-title"><span>Calendario de cumplimiento</span></div>
     <div class="card">
@@ -97,10 +119,10 @@ function achievementsView() {
 export const progress = {
   id: 'progress',
   back: 'home',
-  header: () => `<div class="row"><button class="icon-btn" data-nav="home" aria-label="Volver">${icon('chevronL')}</button><div><h1>Progreso</h1></div></div>`,
+  header: () => `<div class="row"><button class="icon-btn" data-nav="home" aria-label="Volver">${icon('chevronL')}</button><div><h1>Datos</h1></div></div>`,
   render(params) {
     const tab = params.tab || 'stats';
-    return `${segmented([['stats', 'Estadísticas'], ['achievements', 'Mis logros']], tab, 'tab')}
+    return `${segmented([['stats', 'Datos'], ['achievements', 'Mis logros']], tab, 'tab')}
       ${tab === 'stats' ? statsView(params) : achievementsView()}`;
   },
   actions: {

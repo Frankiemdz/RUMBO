@@ -63,7 +63,11 @@ export function conflictsFor(draft, iso = draft.date) {
   if (!i) return [];
   return busyIntervals(iso, { excludeTaskId: draft.id }).filter((b) => overlap(i, b)).map((b) => {
     if (b.shift) return { kind: 'shift', label: `Turno de trabajo ${b.shift.start}–${b.shift.end}` };
-    if (b.study) return { kind: 'study', label: `Estudio${subjectById(b.study.subjectId) ? ` de ${subjectById(b.study.subjectId).name}` : ''} ${b.study.start}–${b.study.end}` };
+    if (b.study) {
+      const name = subjectById(b.study.subjectId)?.name;
+      const label = b.study.kind === 'hobby' ? (name || 'Hobby') : `Estudio${name ? ` de ${name}` : ''}`;
+      return { kind: 'study', label: `${label} ${b.study.start}–${b.study.end}` };
+    }
     return { kind: 'task', label: `${b.task.title} (${b.task.startTime}${b.task.endTime ? `–${b.task.endTime}` : ''})` };
   });
 }

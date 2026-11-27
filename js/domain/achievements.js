@@ -42,6 +42,8 @@ export const ACHIEVEMENTS = [
   { id: 'study_first', name: 'A estudiar', description: 'Completa tu primera sesión de estudio.', tier: 'bronze', icon: 'book', check: (c) => c.studyMinutes > 0 },
   { id: 'study_10h', name: 'Diez horas de estudio', description: 'Acumula 10 horas de estudio completadas.', tier: 'silver', icon: 'book', check: (c) => c.studyMinutes >= 600 },
   { id: 'study_50h', name: 'Cincuenta horas', description: 'Acumula 50 horas de estudio completadas.', tier: 'gold', icon: 'book', check: (c) => c.studyMinutes >= 3000 },
+  { id: 'hobby_first', name: 'Tiempo para ti', description: 'Dedica tu primer rato a un hobby.', tier: 'bronze', icon: 'palette', check: (c) => c.hobbyMinutes > 0 },
+  { id: 'hobby_10h', name: 'Lo que te gusta', description: 'Acumula 10 horas de hobbies.', tier: 'silver', icon: 'palette', check: (c) => c.hobbyMinutes >= 600 },
   { id: 'organized', name: 'Todo en su sitio', description: 'Registra tus turnos de trabajo de una semana.', tier: 'bronze', icon: 'briefcase', check: (c) => c.shiftsCount >= 5 },
 ];
 
@@ -92,7 +94,8 @@ export function computeContext() {
     bestStreak: streaks.best,
     currentStreak: streaks.current,
     shiftsCount: store.data.shifts.size,
-    studyMinutes: totalStudiedMinutes(),
+    studyMinutes: totalStudiedMinutes('study'),
+    hobbyMinutes: totalStudiedMinutes('hobby'),
   };
 }
 

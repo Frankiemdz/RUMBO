@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://frankiemdz.github.io/RUMBO/"><img src="docs/logo-banner.png" alt="Rumbo · Abrir la app" width="720"></a>
+</p>
+
+<p align="center"><b><a href="https://frankiemdz.github.io/RUMBO/">👉 Abrir Rumbo</a></b> · Ábrela en Safari y pulsa Compartir → «Añadir a pantalla de inicio»</p>
+
 # Rumbo · Organización personal, objetivos y recompensas
 
 PWA para iPhone (Safari) que organiza tareas, hábitos, objetivos y turnos de trabajo, con logros y rachas flexibles. Funciona sin conexión y guarda los datos en el propio dispositivo.
@@ -6,7 +12,8 @@ No tiene dependencias ni paso de compilación: es HTML, CSS y JavaScript (módul
 
 ## Funcionalidades
 
-- **Hoy** (inicio): saludo y fecha, % diario y semanal, objetivos del mes y del año, racha, tareas completadas, turno de hoy, checklist ordenada por prioridad, próximos 7 días y últimos logros.
+- **Hoy** (inicio), solo lo que se usa a diario: resumen del día con racha y tiempo pendiente, accesos rápidos (tarea, turno, estudio, hobby), checklist de hoy por prioridad y los 3 próximos eventos.
+- **Datos** (icono de gráfico o tocando el resumen): % semanal y mensual, racha, tareas completadas, objetivos del mes y del año, horas de trabajo/estudio/hobbies, calendario de cumplimiento, gráficos, hábitos, historial y «Mis logros».
 - **Tareas**: lista por prioridad (matriz de Eisenhower) con colores y tiempo estimado. Filtros: Pendientes, Hoy y Hechas. Admite tareas sin fecha.
   - 🔴 1 · Urgente e importante · 🔵 2 · Importante, no urgente · 🟠 3 · Urgente, no importante · ⚪ 4 · Ni urgente ni importante
 - **Botón «+»**: alta rápida con nombre, prioridad (obligatoria), tiempo estimado, fecha o «sin fecha», hora de inicio y de fin, categoría, puntual o repetida (días), objetivo asociado, opcional y descripción. Te avisa si se solapa con un turno y te propone huecos libres.
@@ -14,8 +21,9 @@ No tiene dependencias ni paso de compilación: es HTML, CSS y JavaScript (módul
 - **Agenda**: calendario mensual con tareas (color = prioridad) y turnos, detalle del día, tiempo libre, solapamientos y exportación del mes.
 - **Línea de tiempo (vista «Día» en Mi trabajo y en Estudio)**: mantén pulsado un bloque para **moverlo**, arrastra sus tiradores para **alargarlo o acortarlo** (en intervalos de 15 min), toca un hueco para **crear** uno (con la plantilla o asignatura elegida) y desliza a los lados para **cambiar de día**. Los turnos, el estudio y las actividades con hora se ven juntos para detectar solapamientos.
 - **Estudio**: asignaturas con color y objetivo semanal de horas, sesiones colocadas en la línea de tiempo, marcarlas como hechas (suman a la racha; las no hechas nunca restan), horas por asignatura y semana, copiar la semana siguiente y exportar a Calendario.
+- **Hobbies**: funciona igual que Estudio (mismos gestos y vistas Día/Semana) para reservar tiempo a lo que te gusta. Existe también la categoría «Hobbies».
+- **Accesos rápidos en Hoy**: botones para añadir directamente una tarea, un turno, una sesión de estudio o un hobby.
 - **Mi trabajo**: turnos (también nocturnos y partidos), pausas, tipos, notas, plantillas, duplicar, copiar a otros días, selección múltiple, copiar o reutilizar semanas, días libres y vacaciones, horas por semana y por mes, entrada rápida en lenguaje natural con vista previa editable, y exportación ICS.
-- **Progreso** (icono de trofeo): calendario de cumplimiento, % por semana y por mes, evolución de hábitos, rachas actuales y anteriores, objetivos alcanzados, historial y **Mis logros** (17 medallas más una medalla por cada «hito personal»).
 - **Rachas flexibles**: umbral configurable (25–100 %), días de descanso fijos, «hoy descanso», comodines semanales. Los días sin tareas, los de descanso y las vacaciones nunca rompen la racha. Las medallas no se pierden.
 - **Ajustes**: nombre, franja del día, horas de referencia, categorías, copia de seguridad (exportar, combinar o reemplazar) y exportar todo al calendario.
 
@@ -102,7 +110,8 @@ rumbo/
 │   └── ui/
 │       ├── components/     icons, components, overlay (hojas, avisos, celebración), timeline (arrastrar y estirar)
 │       ├── forms/          taskForm, goalForm, shiftForm, studyForm
-│       └── views/          home, tasks, goals, agenda, work, study, progress, settings
+│       ├── blockKinds.js   Textos de Estudio y Hobbies (misma vista, distinto tipo)
+│       └── views/          home, tasks, goals, agenda, work, study (Estudio y Hobbies), progress, settings
 ├── tests/domain.test.mjs   Pruebas de la lógica
 └── docs/ARQUITECTURA.md    Modelo de datos y cómo ampliar la app
 ```

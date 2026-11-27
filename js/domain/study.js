@@ -1,8 +1,9 @@
 /**
- * Módulo «Estudio»: asignaturas y sesiones de estudio colocadas en la línea de tiempo.
+ * Bloques de tiempo personales: «Estudio» y «Hobbies» comparten este módulo.
+ * El campo `kind` distingue el tipo ('study' por defecto, 'hobby').
  *
- * Subject: { id, name, color, weeklyTargetMin, order }
- * StudySession: { id, date, start, end, subjectId, topic, notes, done, doneAt, calendarExportedAt }
+ * Subject (asignatura o hobby): { id, kind, name, color, weeklyTargetMin, order }
+ * StudySession (sesión / rato):  { id, kind, date, start, end, subjectId, topic, notes, done, doneAt, calendarExportedAt }
  *   - end '00:00' significa hasta medianoche.
  *
  * Las sesiones completadas suman como progreso (cuentan a favor en las rachas),
@@ -15,8 +16,12 @@ import { assertValid, HHMM, ISO_DATE } from '../core/validate.js';
 
 export const SUBJECT_PALETTE = ['#9B7BFF', '#4C8DFF', '#2EC4C4', '#2ECC8F', '#E8C25A', '#FF7A59', '#FF5C8A', '#8A94A6'];
 
-// ---------- Asignaturas ----------
-export const subjects = () => store.all('subjects').sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+export const KINDS = ['study', 'hobby'];
+export const kindOf = (x) => x?.kind || 'study';
+const ofKind = (kind) => (x) => !kind || kindOf(x) === kind;
+
+// ---------- Asignaturas / hobbies ----------
+export const subjects = (kind) => store.all('subjects').filter(ofKind(kind)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 export const subjectById = (id) => (id ? store.get('subjects', id) : null);
 export const subjectColor = (id) => subjectById(id)?.color || '#9B7BFF';
 
@@ -25,10 +30,11 @@ export async function saveSubject(s) {
     id: s.id || uid('subj'),
     order: s.order ?? store.data.subjects.size,
     ...s,
+    kind: kindOf(s),
     name: (s.name || '').trim(),
     weeklyTargetMin: s.weeklyTargetMin ? Math.max(0, Math.round(Number(s.weeklyTargetMin))) : 0,
   };
-  if (!clean.name) throw new Error('La asignatura necesita un nombre.');
+  if (!clean.name) throw new Error('Ponle un nombre.');
   return store.put('subjects', clean);
 }
 
@@ -65,23 +71,23 @@ export function validateSession(s) {
 }
 
 export function newSession(partial = {}) {
-  return { id: uid('study'), date: partial.date, start: '18:00', end: '19:00', subjectId: null, topic: '', notes: '', done: false, doneAt: null, ...partial };
+  return { id: uid('study'), kind: 'study', date: partial.date, start: '18:00', end: '19:00', subjectId: null, topic: '', notes: '', done: false, doneAt: null, ...partial };
 }
 
 export async function saveSession(s) {
-  const clean = { ...s, topic: (s.topic || '').trim(), notes: (s.notes || '').trim() };
+  const clean = { ...s, kind: kindOf(s), topic: (s.topic || '').trim(), notes: (s.notes || '').trim() };
   assertValid(validateSession(clean));
   return store.put('studySessions', clean);
 }
 
 export const deleteSession = (id) => store.remove('studySessions', id);
 
-export function sessionsForDate(iso) {
-  return store.all('studySessions').filter((s) => s.date === iso).sort((a, b) => toMin(a.start) - toMin(b.start));
+export function sessionsForDate(iso, kind) {
+  return store.all('studySessions').filter((s) => s.date === iso && ofKind(kind)(s)).sort((a, b) => toMin(a.start) - toMin(b.start));
 }
 
-export function sessionsInRange(from, to) {
-  return store.all('studySessions').filter((s) => s.date >= from && s.date <= to);
+export function sessionsInRange(from, to, kind) {
+  return store.all('studySessions').filter((s) => s.date >= from && s.date <= to && ofKind(kind)(s));
 }
 
 export function setSessionDone(s, done) {
@@ -89,9 +95,9 @@ export function setSessionDone(s, done) {
 }
 
 /** Minutos estudiados (completados) y planificados por asignatura en una semana */
-export function weekSummary(iso) {
+export function weekSummary(iso, kind = 'study') {
   const monday = startOfWeek(iso);
-  const list = sessionsInRange(monday, addDays(monday, 6));
+  const list = sessionsInRange(monday, addDays(monday, 6), kind);
   const bySubject = new Map();
   for (const s of list) {
     const key = s.subjectId || '_none';
@@ -107,14 +113,15 @@ export function weekSummary(iso) {
   };
 }
 
-export const totalStudiedMinutes = () => store.all('studySessions').filter((s) => s.done).reduce((m, s) => m + sessionMinutes(s), 0);
+export const totalStudiedMinutes = (kind = 'study') => store.all('studySessions').filter((s) => s.done && kindOf(s) === kind).reduce((m, s) => m + sessionMinutes(s), 0);
 
 /** Copia las sesiones de una semana a otra (sin marcar como hechas) */
-export async function copyStudyWeek(fromIso, toIso) {
+export async function copyStudyWeek(fromIso, toIso, kind = 'study') {
   const src = startOfWeek(fromIso);
   const dst = startOfWeek(toIso);
-  const list = sessionsInRange(src, addDays(src, 6));
+  const list = sessionsInRange(src, addDays(src, 6), kind);
   const copies = list.map((s) => newSession({
+    kind,
     date: addDays(dst, Math.round((new Date(s.date) - new Date(src)) / 86400000)),
     start: s.start, end: s.end, subjectId: s.subjectId, topic: s.topic,
   }));

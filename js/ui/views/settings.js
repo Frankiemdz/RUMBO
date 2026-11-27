@@ -10,7 +10,7 @@ import { taskToEvent, shiftToEvent, studyToEvent, shareICS } from '../../domain/
 import { subjectById } from '../../domain/study.js';
 import { today } from '../../core/date.js';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.3.0';
 
 export const settings = {
   id: 'settings',
@@ -50,7 +50,7 @@ export const settings = {
         <button class="list-row button" data-action="backup"><div class="ico">${icon('download')}</div><div class="grow"><b>Exportar copia de seguridad</b><div class="hint">Última: ${last}</div></div></button>
         <label class="list-row button" style="cursor:pointer"><div class="ico">${icon('upload')}</div><div class="grow"><b>Restaurar copia</b><div class="hint">Desde un archivo .json</div></div>
           <input type="file" accept="application/json,.json" data-import class="sr-only"></label>
-        <button class="list-row button" data-action="export-all"><div class="ico">${icon('calendar')}</div><div class="grow"><b>Exportar todo a Calendario</b><div class="hint">Actividades, turnos y estudio desde hoy</div></div></button>
+        <button class="list-row button" data-action="export-all"><div class="ico">${icon('calendar')}</div><div class="grow"><b>Exportar todo a Calendario</b><div class="hint">Actividades, turnos, estudio y hobbies desde hoy</div></div></button>
         <button class="list-row button" style="--c:#FF7B7B" data-action="reset"><div class="ico">${icon('trash')}</div><div class="grow"><b>Borrar todos los datos</b></div></button>
       </div>
       <p class="hint" data-storage style="margin:10px 4px"></p>

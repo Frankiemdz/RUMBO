@@ -1,4 +1,7 @@
-/** Apartado «Estudio»: planificar sesiones arrastrándolas en la línea de tiempo. */
+/**
+ * Apartados «Estudio» y «Hobbies»: planificar bloques de tiempo arrastrándolos en la línea de tiempo.
+ * Las dos vistas salen de la misma fábrica (makeBlocksView) con textos distintos (ui/blockKinds.js).
+ */
 import { store } from '../../core/store.js';
 import { esc, pct } from '../../core/utils.js';
 import { today, addDays, formatLong, formatShort, fromMin, toMin, formatDuration, weekDates, startOfWeek, DAY_NAMES } from '../../core/date.js';
@@ -7,18 +10,19 @@ import { segmented, barLine, empty, studyRow } from '../components/components.js
 import { renderTimeline, bindTimeline, scrollTimelineIntoView } from '../components/timeline.js';
 import { toast } from '../components/overlay.js';
 import {
-  subjects, subjectById, sessionsForDate, sessionInterval, newSession, saveSession, deleteSession, weekSummary, sessionsInRange, copyStudyWeek,
+  subjects, subjectById, sessionsForDate, sessionInterval, newSession, saveSession, deleteSession, weekSummary, sessionsInRange, copyStudyWeek, kindOf,
 } from '../../domain/study.js';
+import { kindUI } from '../blockKinds.js';
 import { shiftsForDate, shiftInterval, SHIFT_TYPES } from '../../domain/shifts.js';
 import { tasksForDate, priorityColor } from '../../domain/tasks.js';
 import { freeMinutes } from '../../domain/planner.js';
 import { openStudyForm, openSubjectForm, exportStudy } from '../forms/studyForm.js';
 
-let selectedSubject = null;  // asignatura elegida en la paleta para colocar rápido
-let defaultMinutes = 60;     // duración al colocar tocando un hueco
+// Estado de la paleta «Colocar rápido», separado por tipo
+const picker = { study: { subject: null, minutes: 60 }, hobby: { subject: null, minutes: 60 } };
 
 /** Bloques de contexto (trabajo y actividades con hora) que se muestran atenuados */
-export function contextBlocks(date, { includeShifts = true, includeStudy = false } = {}) {
+export function contextBlocks(date, { includeShifts = true, includeStudy = false, excludeKind = null } = {}) {
   const out = [];
   if (includeShifts) {
     for (const s of shiftsForDate(date)) {
@@ -31,9 +35,10 @@ export function contextBlocks(date, { includeShifts = true, includeStudy = false
     }
   }
   if (includeStudy) {
-    for (const s of sessionsForDate(date)) {
+    for (const s of sessionsForDate(date).filter((x) => kindOf(x) !== excludeKind)) {
       const i = sessionInterval(s);
-      out.push({ id: s.id, kind: 'study', start: i.start, end: i.end, title: subjectById(s.subjectId)?.name || 'Estudio', color: subjectById(s.subjectId)?.color || '#9B7BFF' });
+      const ui = kindUI(kindOf(s));
+      out.push({ id: s.id, kind: 'study', start: i.start, end: i.end, title: subjectById(s.subjectId)?.name || ui.session, color: subjectById(s.subjectId)?.color || ui.defaultColor });
     }
   }
   for (const t of tasksForDate(date)) {
@@ -57,36 +62,40 @@ export function dayNav(date, action) {
 
 export const gestureHint = `<div class="gesture-hint">${icon('info')}<div>Mantén pulsado un bloque para moverlo · arrastra sus bordes para alargarlo o acortarlo · toca un hueco para crear · desliza para cambiar de día.</div></div>`;
 
-function dayView(date) {
-  const list = subjects();
-  const sessions = sessionsForDate(date);
+function dayView(kind, date) {
+  const ui = kindUI(kind);
+  const st = picker[kind];
+  const list = subjects(kind);
+  const sessions = sessionsForDate(date, kind);
   const items = sessions.map((s) => {
     const i = sessionInterval(s);
     const subj = subjectById(s.subjectId);
-    return { id: s.id, kind: 'study', start: i.start, end: i.end, maxEnd: 1440, title: `${subj?.name || 'Estudio'}${s.topic ? ` · ${s.topic}` : ''}`, color: subj?.color || '#9B7BFF', done: s.done };
+    return { id: s.id, kind: 'study', start: i.start, end: i.end, maxEnd: 1440, title: `${subj?.name || ui.session}${s.topic ? ` · ${s.topic}` : ''}`, color: subj?.color || ui.defaultColor, done: s.done };
   });
   const planned = sessions.reduce((m, s) => m + (sessionInterval(s).end - sessionInterval(s).start), 0);
+  const selected = st.subject && subjectById(st.subject) ? st.subject : null;
   return `
     ${dayNav(date, 'day')}
     <div class="grid-2">
-      <div class="card tight"><span class="label">Estudio planificado</span><div class="big tnum" style="font-size:20px">${planned ? formatDuration(planned) : '—'}</div></div>
+      <div class="card tight"><span class="label">${ui.planned}</span><div class="big tnum" style="font-size:20px">${planned ? formatDuration(planned) : '—'}</div></div>
       <div class="card tight"><span class="label">Tiempo libre</span><div class="big tnum" style="font-size:20px">${formatDuration(freeMinutes(date))}</div></div>
     </div>
-    <div class="section-title" style="margin-top:16px"><span>Colocar rápido</span><button data-action="subjects">Asignaturas</button></div>
-    ${list.length ? `<div class="palette">${list.map((s) => `<button class="chip ${selectedSubject === s.id ? 'on' : ''}" style="--c:${s.color}" data-action="pick-subject" data-id="${s.id}"><i class="dot"></i>${esc(s.name)}</button>`).join('')}</div>
-      <div class="palette" style="align-items:center"><span class="hint" style="flex:none">Duración:</span>${[30, 45, 60, 90, 120].map((m) => `<button class="chip ${defaultMinutes === m ? 'on' : ''}" data-action="duration" data-m="${m}" style="padding:4px 10px;font-size:13px">${formatDuration(m)}</button>`).join('')}</div>
-      <div class="hint" style="margin-top:6px">${selectedSubject ? `Toca un hueco para colocar ${esc(subjectById(selectedSubject)?.name)}.` : 'Elige una asignatura y toca un hueco de la línea de tiempo.'}</div>`
-      : `<button class="btn block" data-action="new-subject">${icon('plus')} Añade tus asignaturas</button>`}
+    <div class="section-title" style="margin-top:16px"><span>Colocar rápido</span><button data-action="subjects">${ui.groups}</button></div>
+    ${list.length ? `<div class="palette">${list.map((s) => `<button class="chip ${selected === s.id ? 'on' : ''}" style="--c:${s.color}" data-action="pick-subject" data-id="${s.id}"><i class="dot"></i>${esc(s.name)}</button>`).join('')}</div>
+      <div class="palette" style="align-items:center"><span class="hint" style="flex:none">Duración:</span>${[30, 45, 60, 90, 120].map((m) => `<button class="chip ${st.minutes === m ? 'on' : ''}" data-action="duration" data-m="${m}" style="padding:4px 10px;font-size:13px">${formatDuration(m)}</button>`).join('')}</div>
+      <div class="hint" style="margin-top:6px">${selected ? `Toca un hueco para colocar ${esc(subjectById(selected)?.name)}.` : `Elige ${kind === 'hobby' ? 'un hobby' : 'una asignatura'} y toca un hueco de la línea de tiempo.`}</div>`
+      : `<button class="btn block" data-action="new-subject">${icon('plus')} ${ui.addGroups}</button>`}
     ${sessions.length ? `<div class="stack" style="margin-top:12px">${sessions.map(studyRow).join('')}</div>` : ''}
     ${gestureHint}
-    ${renderTimeline({ items, context: contextBlocks(date), showNow: date === today() })}
+    ${renderTimeline({ items, context: contextBlocks(date, { includeStudy: true, excludeKind: kind }), showNow: date === today() })}
   `;
 }
 
-function weekView(ref) {
+function weekView(kind, ref) {
+  const ui = kindUI(kind);
   const monday = startOfWeek(ref);
-  const sum = weekSummary(monday);
-  const list = subjects();
+  const sum = weekSummary(monday, kind);
+  const list = subjects(kind);
   const days = weekDates(monday);
   const rows = list.map((s) => {
     const r = sum.bySubject.get(s.id) || { planned: 0, done: 0 };
@@ -102,82 +111,93 @@ function weekView(ref) {
       <button class="icon-btn" data-action="wk" data-d="1">${icon('chevronR')}</button>
     </div>
     <div class="grid-2">
-      <div class="card tight"><span class="label">Horas estudiadas</span><div class="big tnum" style="font-size:22px">${formatDuration(sum.done)}</div></div>
+      <div class="card tight"><span class="label">${ui.hoursDone}</span><div class="big tnum" style="font-size:22px">${formatDuration(sum.done)}</div></div>
       <div class="card tight"><span class="label">Planificadas</span><div class="big tnum" style="font-size:22px">${formatDuration(sum.planned)}</div>
-        <div style="margin-top:6px">${barLine(sum.planned ? sum.done / sum.planned : 0, 'var(--violet)', 'thin')}</div></div>
+        <div style="margin-top:6px">${barLine(sum.planned ? sum.done / sum.planned : 0, ui.defaultColor, 'thin')}</div></div>
     </div>
-    ${list.length ? `<div class="section-title"><span>Por asignatura</span></div><div class="card stack">${rows}</div>` : ''}
+    ${list.length ? `<div class="section-title"><span>Por ${kind === 'hobby' ? 'hobby' : 'asignatura'}</span></div><div class="card stack">${rows}</div>` : ''}
     <div class="chips" style="margin-top:12px">
       <button class="chip" data-action="copy-week">${icon('copy')} Copiar a la semana siguiente</button>
       <button class="chip" data-action="export-week">${icon('calendar')} Exportar semana</button>
     </div>
     ${days.map((d, i) => {
-      const ss = sessionsForDate(d);
+      const ss = sessionsForDate(d, kind);
       return `<div class="section-title"><span>${DAY_NAMES[i]} ${Number(d.slice(8))}</span><button data-action="open-day" data-d="${d}">Planificar</button></div>
-        ${ss.length ? `<div class="stack">${ss.map(studyRow).join('')}</div>` : '<div class="hint" style="margin:0 4px">Sin sesiones</div>'}`;
+        ${ss.length ? `<div class="stack">${ss.map(studyRow).join('')}</div>` : '<div class="hint" style="margin:0 4px">Nada planificado</div>'}`;
     }).join('')}
   `;
 }
 
-function subjectsView() {
-  const list = subjects();
-  return `<div class="section-title"><span>Mis asignaturas</span><button data-action="new-subject">+ Nueva</button></div>
+function subjectsView(kind) {
+  const ui = kindUI(kind);
+  const list = subjects(kind);
+  return `<div class="section-title"><span>${ui.groups}</span><button data-action="new-subject">+ Nuevo</button></div>
     ${list.length ? `<div class="list">${list.map((s) => `<button class="list-row button" style="--c:${s.color}" data-action="edit-subject" data-id="${s.id}">
-      <div class="ico">${icon('book')}</div><div class="grow"><b>${esc(s.name)}</b><div class="hint">${s.weeklyTargetMin ? `Objetivo: ${formatDuration(s.weeklyTargetMin)} por semana` : 'Sin objetivo semanal'}</div></div>${icon('chevronR', 'chev')}</button>`).join('')}</div>`
-      : `<div class="card">${empty('book', 'Sin asignaturas', 'Añade las asignaturas o temas que estudias para colocarlos rápido en tu día.')}</div>`}`;
+      <div class="ico">${icon(ui.icon)}</div><div class="grow"><b>${esc(s.name)}</b><div class="hint">${s.weeklyTargetMin ? `Objetivo: ${formatDuration(s.weeklyTargetMin)} por semana` : 'Sin objetivo semanal'}</div></div>${icon('chevronR', 'chev')}</button>`).join('')}</div>`
+      : `<div class="card">${empty(ui.icon, `Sin ${ui.groupsLower}`, ui.emptyGroups)}</div>`}`;
 }
 
-export const study = {
-  id: 'study',
-  header: () => '<div><h1>Estudio</h1><div class="sub">Planifica tus sesiones</div></div>',
-  render(params) {
-    const v = params.v || 'day';
-    const date = params.d || today();
-    const body = v === 'day' ? dayView(date) : v === 'week' ? weekView(date) : subjectsView();
-    return `${segmented([['day', 'Día'], ['week', 'Semana'], ['subjects', 'Asignaturas']], v, 'view')}${body}`;
-  },
-  mount(root, ctx) {
-    if ((ctx.params.v || 'day') !== 'day') return;
-    const date = ctx.params.d || today();
-    bindTimeline(root, {
-      async onChange(id, kind, start, end) {
-        const s = store.get('studySessions', id);
-        if (s) await saveSession({ ...s, start: fromMin(start), end: fromMin(end) });
-      },
-      onTap(id) { const s = store.get('studySessions', id); if (s) openStudyForm({ session: s }); },
-      async onEmptyTap(minute) {
-        const end = Math.min(1440, minute + defaultMinutes);
-        if (!selectedSubject) { openStudyForm({ date, preset: { start: fromMin(minute), end: fromMin(end) } }); return; }
-        const s = await saveSession(newSession({ date, subjectId: selectedSubject, start: fromMin(minute), end: fromMin(end) }));
-        toast(`${subjectById(selectedSubject)?.name || 'Sesión'} ${fromMin(minute)}–${fromMin(end)}`, { action: 'Deshacer', onAction: () => deleteSession(s.id) });
-      },
-      onSwipe(dir) { ctx.go('study', { v: 'day', d: addDays(date, dir) }); },
-    });
-    // Al entrar en un día, situar la vista en la primera sesión (o en la hora actual / 8:00)
-    if (ctx.fresh) {
-      const first = sessionsForDate(date)[0];
-      const now = new Date();
-      scrollTimelineIntoView(root, first ? toMin(first.start) : date === today() ? now.getHours() * 60 : 8 * 60);
-    }
-  },
-  actions: {
-    view(el, e, ctx) { ctx.go('study', { v: el.dataset.value, d: ctx.params.d || today() }); },
-    day(el, e, ctx) { const d = Number(el.dataset.d); ctx.go('study', { v: 'day', d: d ? addDays(ctx.params.d || today(), d) : today() }); },
-    wk(el, e, ctx) { const d = Number(el.dataset.d); ctx.go('study', { v: 'week', d: d ? addDays(startOfWeek(ctx.params.d || today()), 7 * d) : today() }); },
-    'open-day'(el, e, ctx) { ctx.go('study', { v: 'day', d: el.dataset.d }); },
-    'pick-subject'(el, e, ctx) { selectedSubject = selectedSubject === el.dataset.id ? null : el.dataset.id; ctx.refresh(); },
-    duration(el, e, ctx) { defaultMinutes = Number(el.dataset.m); ctx.refresh(); },
-    subjects(el, e, ctx) { ctx.go('study', { v: 'subjects' }); },
-    'new-subject'() { openSubjectForm(); },
-    'edit-subject'(el) { openSubjectForm(store.get('subjects', el.dataset.id)); },
-    async 'copy-week'(el, e, ctx) {
-      const from = startOfWeek(ctx.params.d || today());
-      const n = await copyStudyWeek(from, addDays(from, 7));
-      toast(n ? `${n} sesión(es) copiadas a la semana siguiente` : 'Esta semana no tiene sesiones');
+/** Crea la vista de un tipo de bloque ('study' o 'hobby') */
+export function makeBlocksView(kind) {
+  const ui = kindUI(kind);
+  const route = ui.route;
+  return {
+    id: route,
+    header: () => `<div><h1>${ui.title}</h1><div class="sub">${ui.sub}</div></div>`,
+    render(params) {
+      const v = params.v || 'day';
+      const date = params.d || today();
+      const body = v === 'day' ? dayView(kind, date) : v === 'week' ? weekView(kind, date) : subjectsView(kind);
+      return `${segmented([['day', 'Día'], ['week', 'Semana'], ['subjects', ui.groups]], v, 'view')}${body}`;
     },
-    'export-week'(el, e, ctx) {
-      const m = startOfWeek(ctx.params.d || today());
-      exportStudy(sessionsInRange(m, addDays(m, 6)), `estudio-${m}.ics`);
+    mount(root, ctx) {
+      if ((ctx.params.v || 'day') !== 'day') return;
+      const date = ctx.params.d || today();
+      const st = picker[kind];
+      bindTimeline(root, {
+        async onChange(id, _kind, start, end) {
+          const s = store.get('studySessions', id);
+          if (s) await saveSession({ ...s, start: fromMin(start), end: fromMin(end) });
+        },
+        onTap(id) { const s = store.get('studySessions', id); if (s) openStudyForm({ session: s }); },
+        async onEmptyTap(minute) {
+          const end = Math.min(1440, minute + st.minutes);
+          const subject = st.subject && subjectById(st.subject) ? st.subject : null;
+          if (!subject) { openStudyForm({ date, kind, preset: { start: fromMin(minute), end: fromMin(end) } }); return; }
+          const s = await saveSession(newSession({ kind, date, subjectId: subject, start: fromMin(minute), end: fromMin(end) }));
+          toast(`${subjectById(subject)?.name || ui.session} ${fromMin(minute)}–${fromMin(end)}`, { action: 'Deshacer', onAction: () => deleteSession(s.id) });
+        },
+        onSwipe(dir) { ctx.go(route, { v: 'day', d: addDays(date, dir) }); },
+      });
+      // Al entrar en un día, situar la vista en el primer bloque (o en la hora actual / 8:00)
+      if (ctx.fresh) {
+        const first = sessionsForDate(date, kind)[0];
+        const now = new Date();
+        scrollTimelineIntoView(root, first ? toMin(first.start) : date === today() ? now.getHours() * 60 : 8 * 60);
+      }
     },
-  },
-};
+    actions: {
+      view(el, e, ctx) { ctx.go(route, { v: el.dataset.value, d: ctx.params.d || today() }); },
+      day(el, e, ctx) { const d = Number(el.dataset.d); ctx.go(route, { v: 'day', d: d ? addDays(ctx.params.d || today(), d) : today() }); },
+      wk(el, e, ctx) { const d = Number(el.dataset.d); ctx.go(route, { v: 'week', d: d ? addDays(startOfWeek(ctx.params.d || today()), 7 * d) : today() }); },
+      'open-day'(el, e, ctx) { ctx.go(route, { v: 'day', d: el.dataset.d }); },
+      'pick-subject'(el, e, ctx) { picker[kind].subject = picker[kind].subject === el.dataset.id ? null : el.dataset.id; ctx.refresh(); },
+      duration(el, e, ctx) { picker[kind].minutes = Number(el.dataset.m); ctx.refresh(); },
+      subjects(el, e, ctx) { ctx.go(route, { v: 'subjects' }); },
+      'new-subject'() { openSubjectForm(null, kind); },
+      'edit-subject'(el) { openSubjectForm(store.get('subjects', el.dataset.id)); },
+      async 'copy-week'(el, e, ctx) {
+        const from = startOfWeek(ctx.params.d || today());
+        const n = await copyStudyWeek(from, addDays(from, 7), kind);
+        toast(n ? `${n} bloque(s) copiados a la semana siguiente` : 'Esta semana no tiene nada planificado');
+      },
+      'export-week'(el, e, ctx) {
+        const m = startOfWeek(ctx.params.d || today());
+        exportStudy(sessionsInRange(m, addDays(m, 6), kind), `${ui.file}-${m}.ics`);
+      },
+    },
+  };
+}
+
+export const study = makeBlocksView('study');
+export const hobbies = makeBlocksView('hobby');

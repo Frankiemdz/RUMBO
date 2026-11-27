@@ -156,4 +156,30 @@ await test('estudio: sesiones, horas por asignatura, racha y logro', async () =>
   assert.ok(fresh.some((a) => a.id === 'study_first'));
 });
 
+await test('hobbies: separados del estudio y categoría Hobbies', async () => {
+  const { saveSubject, saveSession, newSession, subjects, sessionsForDate, totalStudiedMinutes, setSessionDone } = await import('../js/domain/study.js');
+  const guitar = await saveSubject({ kind: 'hobby', name: 'Guitarra', color: '#2EC4C4' });
+  assert.ok(subjects('hobby').some((x) => x.id === guitar.id));
+  assert.ok(!subjects('study').some((x) => x.id === guitar.id));
+  const day = addDays(t0, 5);
+  const r = await saveSession(newSession({ kind: 'hobby', date: day, start: '21:00', end: '22:00', subjectId: guitar.id }));
+  assert.equal(sessionsForDate(day, 'hobby').length, 1);
+  assert.equal(sessionsForDate(day, 'study').length, 0);
+  await setSessionDone(r, true);
+  assert.equal(totalStudiedMinutes('hobby'), 60);
+  assert.ok(store.all('categories').some((c) => c.name === 'Hobbies'));
+  const fresh = await evaluateAchievements();
+  assert.ok(fresh.some((a) => a.id === 'hobby_first'));
+});
+
+await test('migración v3 añade «Hobbies» a categorías existentes', async () => {
+  const old = new MemoryAdapter();
+  old.s.categories = { c1: { id: 'c1', name: 'Estudios', color: '#000', order: 0 } };
+  old.s.meta = { schema: { id: 'schema', version: 2 }, seeded: { id: 'seeded', at: 1 } };
+  const { store: s2 } = await import('../js/core/store.js?v3');
+  await s2.init(old);
+  assert.ok(s2.all('categories').some((c) => c.name === 'Hobbies'));
+  assert.equal(s2.get('meta', 'schema').version, 3);
+});
+
 console.log(`\n${passed} pruebas superadas`);

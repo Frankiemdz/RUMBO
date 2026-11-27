@@ -10,7 +10,7 @@
 import { COLLECTIONS, createAdapter } from './db.js';
 import { uid } from './utils.js';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export const DEFAULT_SETTINGS = {
   id: 'settings',
@@ -31,6 +31,7 @@ export const DEFAULT_CATEGORIES = [
   { name: 'Trabajo', color: '#F5A524' },
   { name: 'Salud y ejercicio', color: '#2ECC8F' },
   { name: 'Vida personal', color: '#B07CFF' },
+  { name: 'Hobbies', color: '#2EC4C4' },
   { name: 'Ocio', color: '#FF7A59' },
   { name: 'Desarrollo personal', color: '#E8C25A' },
   { name: 'Otros', color: '#8A94A6' },
@@ -51,8 +52,8 @@ class Store extends EventTarget {
       const rows = await this.adapter.getAll(name);
       this.data[name] = new Map(rows.map((r) => [r.id, r]));
     }
-    await this._migrate();
     await this._seed();
+    await this._migrate();
     this.ready = true;
   }
 
@@ -61,6 +62,11 @@ class Store extends EventTarget {
     const meta = this.data.meta.get('schema') || { id: 'schema', version: 0 };
     if (meta.version < SCHEMA_VERSION) {
       // v0 -> v1: estructura inicial. v1 -> v2: colecciones nuevas de estudio (vacías), nada que transformar.
+      // v2 -> v3: categoría «Hobbies» para quien ya tenía las categorías creadas.
+      if (meta.version < 3 && this.data.categories.size && !this.all('categories').some((c) => c.name.trim().toLowerCase() === 'hobbies')) {
+        const order = this.data.categories.size;
+        await this.put('categories', { id: uid('cat'), name: 'Hobbies', color: '#2EC4C4', order }, { silent: true });
+      }
       meta.version = SCHEMA_VERSION;
       await this.put('meta', meta, { silent: true });
     }
@@ -143,8 +149,8 @@ class Store extends EventTarget {
       this.rev += 1;
       if (rows.length) await this.adapter.putMany(name, rows);
     }
-    await this._migrate();
     await this._seed();
+    await this._migrate();
     this._emit('*');
   }
 

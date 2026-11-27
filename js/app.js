@@ -13,6 +13,7 @@ import { Router } from './core/router.js';
 import { debounce, haptic } from './core/utils.js';
 import { today } from './core/date.js';
 import { icon } from './ui/components/icons.js';
+import { brand } from './ui/components/logo.js';
 import { toast, celebrate, sparks } from './ui/components/overlay.js';
 import { evaluateAchievements } from './domain/achievements.js';
 import { toggleDone, isDone } from './domain/tasks.js';
@@ -25,11 +26,11 @@ import { agenda } from './ui/views/agenda.js';
 import { work } from './ui/views/work.js';
 import { progress } from './ui/views/progress.js';
 import { settings } from './ui/views/settings.js';
-import { study } from './ui/views/study.js';
+import { study, hobbies } from './ui/views/study.js';
 import { openStudyForm } from './ui/forms/studyForm.js';
 import { setSessionDone } from './domain/study.js';
 
-const VIEWS = { home, tasks, goals, agenda, work, study, progress, settings };
+const VIEWS = { home, tasks, goals, agenda, work, study, hobbies, progress, settings };
 const TABS = [
   ['home', 'Hoy', 'home'],
   ['tasks', 'Tareas', 'list'],
@@ -37,6 +38,7 @@ const TABS = [
   ['agenda', 'Agenda', 'calendar'],
   ['work', 'Trabajo', 'briefcase'],
   ['study', 'Estudio', 'book'],
+  ['hobbies', 'Hobbies', 'palette'],
 ];
 
 const router = new Router(VIEWS, 'home');
@@ -62,7 +64,9 @@ function renderTabbar() {
 function render({ animate = false, fresh = false } = {}) {
   const view = VIEWS[current.name];
   try {
-    $header.innerHTML = view.header?.(current.params) || '';
+    $header.innerHTML = `${brand()}<div class="hdr-row">${view.header?.(current.params) || ''}</div>`;
+    // Altura real de la cabecera, para que las barras fijas (p. ej. el selector de día) queden justo debajo
+    document.documentElement.style.setProperty('--header-h', `${$header.offsetHeight - 14}px`);
     $view.innerHTML = view.render(current.params);
     ctx.fresh = fresh;
     view.mount?.($view, ctx);
@@ -153,7 +157,8 @@ document.addEventListener('click', (e) => {
 document.getElementById('fab').addEventListener('click', () => {
   // Contexto: en «Trabajo» el + añade un turno; en el resto, una actividad
   if (current.name === 'work') openShiftForm({ date: current.params.d || today() });
-  else if (current.name === 'study') openStudyForm({ date: current.params.d || today() });
+  else if (current.name === 'study') openStudyForm({ date: current.params.d || today(), kind: 'study' });
+  else if (current.name === 'hobbies') openStudyForm({ date: current.params.d || today(), kind: 'hobby' });
   else if (current.name === 'agenda') openTaskForm({ date: current.params.d || today(), preset: { date: current.params.d || today() } });
   else if (current.name === 'tasks' && current.params.f === 'pending') openTaskForm({ preset: { date: null } });
   else openTaskForm();

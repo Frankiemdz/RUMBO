@@ -9,7 +9,8 @@ import { isDone, PRIORITIES, priorityOf } from '../../domain/tasks.js';
 import { TIERS } from '../../domain/achievements.js';
 import { SHIFT_TYPES, shiftMinutes, isOvernight } from '../../domain/shifts.js';
 import { formatDuration, today, formatShort } from '../../core/date.js';
-import { subjectById, sessionMinutes } from '../../domain/study.js';
+import { subjectById, sessionMinutes, kindOf } from '../../domain/study.js';
+import { kindUI } from '../blockKinds.js';
 
 export function ring(value, { size = 76, stroke = 8, color = 'var(--blue)', label = '', font = 18 } = {}) {
   const r = (size - stroke) / 2;
@@ -79,11 +80,13 @@ export function shiftRow(s, { action = 'open-shift' } = {}) {
 
 export function studyRow(s) {
   const subj = subjectById(s.subjectId);
-  const color = subj?.color || '#9B7BFF';
+  const ui = kindUI(kindOf(s));
+  const color = subj?.color || ui.defaultColor;
+  const title = kindOf(s) === 'hobby' ? esc(subj?.name || 'Hobby') : `Estudio${subj ? ` · ${esc(subj.name)}` : ''}`;
   return `<div class="task study-row ${s.done ? 'done' : ''}" style="--p:${color}">
-    ${checkbox({ on: s.done, color, action: 'toggle-study', attrs: `data-id="${s.id}"`, label: 'Sesión de estudio' })}
+    ${checkbox({ on: s.done, color, action: 'toggle-study', attrs: `data-id="${s.id}"`, label: ui.session })}
     <div class="body" data-action="open-study" data-id="${s.id}">
-      <div class="t">${icon('book', 'inline-ico')} Estudio${subj ? ` · ${esc(subj.name)}` : ''}</div>
+      <div class="t">${icon(ui.icon, 'inline-ico')} ${title}</div>
       <div class="meta"><span class="tnum">${s.start}–${s.end}</span><span>${formatDuration(sessionMinutes(s))}</span>${s.topic ? `<span>${esc(s.topic)}</span>` : ''}</div>
     </div>
   </div>`;

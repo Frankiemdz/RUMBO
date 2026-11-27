@@ -76,10 +76,21 @@ svg { display: block; }
   padding: calc(var(--safe-top) + 10px) calc(18px + var(--safe-right)) 10px calc(18px + var(--safe-left));
   background: linear-gradient(var(--bg) 70%, rgba(10, 14, 22, 0));
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
 }
+.hdr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand {
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 2px 10px 2px 2px; margin-left: -2px;
+  border-radius: 99px;
+  font-size: 15px; font-weight: 750; letter-spacing: -0.01em; color: var(--text);
+  transition: background .2s, transform .15s;
+}
+.brand:active { transform: scale(.96); background: var(--s2); }
+.brand .logo-mark { flex: none; }
 .app-header h1 { font-size: 28px; font-weight: 750; letter-spacing: -0.02em; margin: 0; }
 .app-header .sub { font-size: 14px; color: var(--text-2); margin-top: 2px; }
 .app-header .sub::first-letter, .cap::first-letter { text-transform: uppercase; }
@@ -97,8 +108,8 @@ svg { display: block; }
   left: 0; right: 0; bottom: 0;
   z-index: 30;
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  padding: 6px calc(6px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(6px + var(--safe-left));
+  grid-template-columns: repeat(7, 1fr);
+  padding: 6px calc(2px + var(--safe-right)) calc(6px + var(--safe-bottom)) calc(2px + var(--safe-left));
   background: rgba(13, 18, 28, 0.86);
   -webkit-backdrop-filter: saturate(160%) blur(20px);
   backdrop-filter: saturate(160%) blur(20px);
@@ -108,10 +119,10 @@ svg { display: block; }
   display: flex; flex-direction: column; align-items: center; gap: 3px;
   padding: 6px 0 2px;
   color: var(--text-3);
-  font-size: 10px; font-weight: 600; letter-spacing: -0.01em;
+  font-size: 9.5px; font-weight: 600; letter-spacing: -0.02em; white-space: nowrap;
   transition: color .2s;
 }
-.tab svg { width: 23px; height: 23px; }
+.tab svg { width: 22px; height: 22px; }
 .tab.active { color: var(--text); }
 .tab.active svg { color: var(--accent); }
 
