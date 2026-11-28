@@ -2,9 +2,10 @@
  * Service Worker de Rumbo.
  * - Precarga la "app shell" para que funcione sin conexión.
  * - Estrategia stale-while-revalidate: responde desde caché al instante y actualiza en segundo plano.
- * - Al cambiar CACHE_VERSION se instala una versión nueva y la app ofrece «Actualizar».
+ * - Al cambiar CACHE_VERSION se instala la versión nueva y se activa sola (skipWaiting):
+ *   la app se recarga automáticamente en cuanto es seguro hacerlo.
  */
-const CACHE_VERSION = 'rumbo-v1.5.1';
+const CACHE_VERSION = 'rumbo-v1.5.2';
 const SHELL = [
   './',
   './css/base.css',
@@ -63,7 +64,10 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_VERSION).then((c) => c.addAll(SHELL)));
+  // cache: 'reload' evita copiar archivos antiguos de la caché HTTP del navegador
+  event.waitUntil(caches.open(CACHE_VERSION)
+    .then((c) => c.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

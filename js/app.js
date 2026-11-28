@@ -14,6 +14,7 @@ import { debounce, haptic } from './core/utils.js';
 import { today } from './core/date.js';
 import { icon } from './ui/components/icons.js';
 import { brand } from './ui/components/logo.js';
+import { APP_VERSION } from './config.js';
 import { applyTheme } from './ui/theme.js';
 import { toast, celebrate, sparks } from './ui/components/overlay.js';
 import { evaluateAchievements } from './domain/achievements.js';
@@ -208,24 +209,49 @@ async function boot() {
   document.getElementById('splash')?.remove();
   checkAchievements();
 
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
-      reg.addEventListener('updatefound', () => {
-        const sw = reg.installing;
-        sw?.addEventListener('statechange', () => {
-          if (sw.state === 'installed' && navigator.serviceWorker.controller) {
-            toast('Hay una versión nueva', { action: 'Actualizar', duration: 8000, onAction: () => sw.postMessage('skipWaiting') });
-          }
-        });
-      });
-    }).catch((err) => console.warn('[sw]', err));
-    // Recargar solo cuando una versión nueva sustituye a otra (no en la primera instalación)
-    const hadController = !!navigator.serviceWorker.controller;
-    let reloaded = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !reloaded) { reloaded = true; location.reload(); }
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') setupUpdates();
+  try {
+    if (sessionStorage.getItem('rumbo:updated')) {
+      sessionStorage.removeItem('rumbo:updated');
+      toast(`Rumbo se ha actualizado a la versión ${APP_VERSION}`);
+    }
+  } catch { /* sin almacenamiento */ }
+}
+
+/**
+ * Actualizaciones automáticas:
+ * - El Service Worker nuevo se activa solo (ver sw.js).
+ * - Cuando toma el control, la app se recarga si no estás a mitad de algo
+ *   (con un formulario abierto espera a que lo cierres o a que salgas de la app).
+ * - Al volver a la app se comprueba si hay versión nueva.
+ */
+function setupUpdates() {
+  const hadController = !!navigator.serviceWorker.controller;
+  let pendingReload = false;
+  const reloadNow = () => {
+    try { sessionStorage.setItem('rumbo:updated', '1'); } catch { /* sin almacenamiento */ }
+    location.reload();
+  };
+  const tryReload = () => {
+    if (!pendingReload) return;
+    const busy = document.querySelector('.sheet') || document.body.classList.contains('tl-dragging');
+    if (!busy || document.visibilityState === 'hidden') { pendingReload = false; reloadNow(); }
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController) return; // primera instalación: no hace falta recargar
+    pendingReload = true;
+    tryReload();
+  });
+  document.addEventListener('visibilitychange', tryReload);
+  document.addEventListener('click', () => setTimeout(tryReload, 400));
+
+  navigator.serviceWorker.register('./sw.js').then((reg) => {
+    // Si había una versión esperando de una sesión anterior, activarla ya
+    reg.waiting?.postMessage('skipWaiting');
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {});
     });
-  }
+  }).catch((err) => console.warn('[sw]', err));
 }
 
 // Exponer para depuración desde la consola
