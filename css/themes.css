@@ -3,9 +3,10 @@
    aplica con <html data-theme="…">. El tema por defecto («Noche»)
    está definido en base.css. Para crear otro tema basta con
    añadir un bloque nuevo redefiniendo las mismas variables.
+   Tema predeterminado: Salvia (ver js/ui/theme.js).
    ========================================================= */
 
-/* ---------- Rosa palo: blanco, rosa palo, violeta y marrón ---------- */
+/* ---------- Pale: blanco, rosa palo, violeta y marrón ---------- */
 [data-theme="rosa"] {
   color-scheme: light;
   --bg: #FFFFFF;
