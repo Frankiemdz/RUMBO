@@ -1,0 +1,145 @@
+/* =========================================================
+   Temas de color. El tema se elige en Ajustes → Apariencia y se
+   aplica con <html data-theme="…">. El tema por defecto («Noche»)
+   está definido en base.css. Para crear otro tema basta con
+   añadir un bloque nuevo redefiniendo las mismas variables.
+   ========================================================= */
+
+/* ---------- Rosa palo: blanco, rosa palo, violeta y marrón ---------- */
+[data-theme="rosa"] {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --bg-elev: #FFF8F8;
+  --s1: #FFFFFF;
+  --s2: #FCEFF1;
+  --s3: #F7DFE4;
+  --line: rgba(110, 72, 58, .14);
+  --line-strong: rgba(110, 72, 58, .30);
+  --text: #3E2A24;
+  --text-2: #76594F;
+  --text-3: #A48D85;
+
+  --blue: #8E5FA8;      /* violeta: acento principal */
+  --violet: #B48AD0;    /* lila */
+  --green: #6FAF8C;
+  --orange: #D9826B;
+  --gold: #C99A5B;
+  --work: #A9744F;      /* marrón caramelo */
+  --teal: #E0729A;      /* rosa: «Para ti» */
+
+  --p1: #D9506E;
+  --p2: #8E5FA8;
+  --p3: #C98A4B;
+  --p4: #A8948C;
+
+  --track: rgba(110, 72, 58, .10);
+  --header-fade: rgba(255, 255, 255, 0);
+  --tabbar-bg: rgba(255, 255, 255, .92);
+  --on-accent: #FFFFFF;
+  --check-ink: #FFFFFF;
+  --scrim: rgba(62, 42, 36, .35);
+  --scrim-strong: rgba(62, 42, 36, .55);
+  --hero-a: rgba(232, 180, 195, .45);
+  --hero-b: rgba(180, 138, 208, .22);
+  --danger: #B8405C;
+  --danger-bg: rgba(217, 80, 110, .10);
+  --warn: #8E5A2B;
+  --warn-bg: rgba(201, 154, 91, .16);
+  --fab-a: #6B4436;
+  --fab-b: #8E5FA8;
+  --fab-shadow: rgba(107, 68, 54, .35);
+
+  /* Botones: rosa palo con borde marrón; al pulsar, marrón oscuro con letra blanca */
+  --rosa-palo: #F7DCE2;
+  --marron: #8B5E4C;
+  --marron-oscuro: #5A382C;
+  --btn-bg: var(--rosa-palo);
+  --btn-text: var(--marron-oscuro);
+  --btn-border: 1.5px solid var(--marron);
+  --btn-active-bg: var(--marron-oscuro);
+  --btn-active-text: #FFFFFF;
+  --qa-bg: var(--rosa-palo);
+  --qa-border: 1.5px solid var(--marron);
+  --qa-text: var(--marron-oscuro);
+}
+[data-theme="rosa"] .btn.primary,
+[data-theme="rosa"] .btn.accent { background: var(--rosa-palo); color: var(--marron-oscuro); border: 1.5px solid var(--marron); }
+[data-theme="rosa"] .btn.primary:active,
+[data-theme="rosa"] .btn.accent:active,
+[data-theme="rosa"] .quick-add button:active { background: var(--marron-oscuro); color: #FFFFFF; }
+[data-theme="rosa"] .quick-add button:active svg { background: rgba(255, 255, 255, .18); color: #FFFFFF; }
+[data-theme="rosa"] .btn.ghost { background: transparent; border: 0; color: var(--blue); }
+[data-theme="rosa"] .btn.danger { border-color: var(--danger); }
+[data-theme="rosa"] .chip.on { background: var(--rosa-palo); border-color: var(--marron); color: var(--marron-oscuro); }
+[data-theme="rosa"] .seg button.on { background: var(--rosa-palo); color: var(--marron-oscuro); box-shadow: inset 0 0 0 1.5px var(--marron); }
+[data-theme="rosa"] .days button.on { background: var(--marron-oscuro); border-color: var(--marron-oscuro); }
+[data-theme="rosa"] .tab.active { color: var(--marron-oscuro); }
+[data-theme="rosa"] .tab.active svg { color: var(--marron-oscuro); }
+[data-theme="rosa"] .card,
+[data-theme="rosa"] .task,
+[data-theme="rosa"] .goal { box-shadow: 0 1px 2px rgba(110, 72, 58, .06); }
+
+/* ---------- Salvia: verde salvia, azul suave y crema (calma y equilibrio) ---------- */
+[data-theme="salvia"] {
+  color-scheme: light;
+  --bg: #F5F3EC;
+  --bg-elev: #EFEDE5;
+  --s1: #FFFFFF;
+  --s2: #EEF1EA;
+  --s3: #E2E8DD;
+  --line: rgba(47, 59, 52, .10);
+  --line-strong: rgba(47, 59, 52, .22);
+  --text: #26332C;
+  --text-2: #56675D;
+  --text-3: #8E9B93;
+
+  --blue: #5E8F78;      /* salvia: acento principal */
+  --violet: #7FA3C0;    /* azul suave */
+  --green: #6FAE84;
+  --orange: #DE9663;
+  --gold: #C9A75C;
+  --work: #BE8D58;      /* arena */
+  --teal: #5AA39A;
+
+  --p1: #D8695E;
+  --p2: #6F96B8;
+  --p3: #D29B48;
+  --p4: #9AA59E;
+
+  --track: rgba(47, 59, 52, .08);
+  --header-fade: rgba(245, 243, 236, 0);
+  --tabbar-bg: rgba(250, 249, 244, .92);
+  --on-accent: #FFFFFF;
+  --check-ink: #FFFFFF;
+  --scrim: rgba(38, 51, 44, .30);
+  --scrim-strong: rgba(38, 51, 44, .50);
+  --hero-a: rgba(127, 163, 192, .22);
+  --hero-b: rgba(111, 174, 132, .20);
+  --danger: #B5483E;
+  --danger-bg: rgba(216, 105, 94, .12);
+  --warn: #8A6424;
+  --warn-bg: rgba(210, 155, 72, .14);
+  --fab-a: #6FAE84;
+  --fab-b: #5E8F78;
+  --fab-shadow: rgba(94, 143, 120, .35);
+
+  --btn-bg: #E6EDE4;
+  --btn-text: #2E4A3D;
+  --btn-active-bg: #D5E0D2;
+}
+[data-theme="salvia"] .btn.primary:active,
+[data-theme="salvia"] .btn.accent:active { background: #4A7562; }
+[data-theme="salvia"] .card,
+[data-theme="salvia"] .task,
+[data-theme="salvia"] .goal { box-shadow: 0 1px 2px rgba(47, 59, 52, .05); }
+[data-theme="salvia"] .tab.active svg { color: var(--blue); }
+
+/* Detalles comunes a los temas claros */
+[data-theme="rosa"] .cal.heat .d.s-done,
+[data-theme="salvia"] .cal.heat .d.s-done { color: #FFFFFF; }
+[data-theme="rosa"] .tl-h span,
+[data-theme="salvia"] .tl-h span { background: var(--bg); }
+[data-theme="rosa"] .medal,
+[data-theme="salvia"] .medal { color: rgba(255, 255, 255, .92); }
+[data-theme="rosa"] .medal.locked,
+[data-theme="salvia"] .medal.locked { color: var(--text-3); }

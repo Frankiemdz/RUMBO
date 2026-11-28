@@ -22,6 +22,9 @@ export const DEFAULT_SETTINGS = {
   },
   dayWindow: { start: '08:00', end: '23:00' }, // franja para calcular tiempo libre
   workHoursTarget: 40,
+  // Horario habitual: horas de entrada frecuentes, horas de trabajo por turno y pausa
+  work: { starts: [], hours: 8, breakMin: 0 },
+  theme: 'night',       // 'night' | 'rosa' | 'salvia'
   restDays: [],          // días de descanso personales marcados a mano ('YYYY-MM-DD')
   updatedAt: 0,
 };
@@ -90,7 +93,7 @@ class Store extends EventTarget {
   get(name, id) { return this.data[name].get(id); }
   get settings() {
     const s = this.data.settings.get('settings') || DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...s, streak: { ...DEFAULT_SETTINGS.streak, ...s.streak } };
+    return { ...DEFAULT_SETTINGS, ...s, streak: { ...DEFAULT_SETTINGS.streak, ...s.streak }, work: { ...DEFAULT_SETTINGS.work, ...(s.work || {}) } };
   }
 
   // ---------- Escritura ----------
@@ -137,7 +140,7 @@ class Store extends EventTarget {
 
   async updateSettings(patch) {
     const s = this.settings;
-    return this.put('settings', { ...s, ...patch, streak: { ...s.streak, ...(patch.streak || {}) } });
+    return this.put('settings', { ...s, ...patch, streak: { ...s.streak, ...(patch.streak || {}) }, work: { ...s.work, ...(patch.work || {}) } });
   }
 
   /** Sustituye todos los datos (restaurar copia de seguridad) */

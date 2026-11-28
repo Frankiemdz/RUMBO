@@ -106,9 +106,9 @@ export function studyToEvent(s, subjectName = '') {
   if (end <= start) end += 1440;
   return {
     uid: `${s.id}@${DOMAIN}`,
-    title: `${isHobby ? (subjectName || 'Hobby') : `Estudio${subjectName ? ` · ${subjectName}` : ''}`}${s.topic ? ` · ${s.topic}` : ''}`,
+    title: `${isHobby ? (subjectName || 'Para ti') : `Estudio${subjectName ? ` · ${subjectName}` : ''}`}${s.topic ? ` · ${s.topic}` : ''}`,
     description: s.notes || '',
-    categories: isHobby ? 'Hobbies' : 'Estudio',
+    categories: isHobby ? 'Para ti' : 'Estudio',
     start: minToDT(s.date, start),
     end: minToDT(s.date, end),
     sequence: Math.floor((s.updatedAt || Date.now()) / 1000) % 100000,

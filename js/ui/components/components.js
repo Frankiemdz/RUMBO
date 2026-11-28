@@ -82,7 +82,7 @@ export function studyRow(s) {
   const subj = subjectById(s.subjectId);
   const ui = kindUI(kindOf(s));
   const color = subj?.color || ui.defaultColor;
-  const title = kindOf(s) === 'hobby' ? esc(subj?.name || 'Hobby') : `Estudio${subj ? ` · ${esc(subj.name)}` : ''}`;
+  const title = kindOf(s) === 'hobby' ? esc(subj?.name || 'Para ti') : `Estudio${subj ? ` · ${esc(subj.name)}` : ''}`;
   return `<div class="task study-row ${s.done ? 'done' : ''}" style="--p:${color}">
     ${checkbox({ on: s.done, color, action: 'toggle-study', attrs: `data-id="${s.id}"`, label: ui.session })}
     <div class="body" data-action="open-study" data-id="${s.id}">

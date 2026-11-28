@@ -14,6 +14,7 @@ import { debounce, haptic } from './core/utils.js';
 import { today } from './core/date.js';
 import { icon } from './ui/components/icons.js';
 import { brand } from './ui/components/logo.js';
+import { applyTheme } from './ui/theme.js';
 import { toast, celebrate, sparks } from './ui/components/overlay.js';
 import { evaluateAchievements } from './domain/achievements.js';
 import { toggleDone, isDone } from './domain/tasks.js';
@@ -38,7 +39,7 @@ const TABS = [
   ['agenda', 'Agenda', 'calendar'],
   ['work', 'Trabajo', 'briefcase'],
   ['study', 'Estudio', 'book'],
-  ['hobbies', 'Hobbies', 'palette'],
+  ['hobbies', 'Para ti', 'palette'],
 ];
 
 const router = new Router(VIEWS, 'home');
@@ -201,6 +202,7 @@ async function boot() {
     return;
   }
   requestPersistence();
+  applyTheme(store.settings.theme);
   router.start();
   document.body.classList.add('ready');
   document.getElementById('splash')?.remove();

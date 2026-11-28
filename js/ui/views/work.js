@@ -9,7 +9,7 @@ import { contextBlocks, dayNav, gestureHint } from './study.js';
 import { freeMinutes } from '../../domain/planner.js';
 import { fromMin, toMin } from '../../core/date.js';
 import { SHIFT_TYPES, shiftsForDate, dayOff, minutesInRange, copyWeek, assignToDates, setDaysOff, clearDates, templates, previousWeeksWithShifts, isOvernight, shiftInterval, saveShift, newShift, deleteShift, inferType, shiftMinutes } from '../../domain/shifts.js';
-import { openShiftForm, openTemplates, openQuickSchedule, exportShifts } from '../forms/shiftForm.js';
+import { openShiftForm, openTemplates, openQuickSchedule, exportShifts, openHabitualForm } from '../forms/shiftForm.js';
 import { choose, confirmAction, toast } from '../components/overlay.js';
 import { dayConflicts } from '../../domain/planner.js';
 
@@ -19,8 +19,8 @@ let selectedTemplate = null; // plantilla elegida para colocar tocando un hueco
 
 /** Duración por defecto al crear tocando un hueco: la del último turno guardado, o 8 h */
 function lastShiftMinutes() {
-  const last = store.all('shifts').sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
-  return last ? shiftMinutes(last) + (Number(last.breakMin) || 0) : 480;
+  const { hours, breakMin } = store.settings.work;
+  return Math.round((Number(hours) || 8) * 60) + (Number(breakMin) || 0);
 }
 
 function dayView(date) {
@@ -42,7 +42,7 @@ function dayView(date) {
     </div>
     ${tpls.length ? `<div class="section-title" style="margin-top:16px"><span>Colocar rápido</span><button data-action="templates">Plantillas</button></div>
       <div class="palette">${tpls.map((t) => `<button class="chip ${selectedTemplate === t.id ? 'on' : ''}" style="--c:${SHIFT_TYPES[t.type]?.color}" data-action="pick-tpl" data-id="${t.id}"><i class="dot"></i>${esc(t.name)} · ${formatDuration(shiftMinutes(t) + (t.breakMin || 0))}</button>`).join('')}</div>
-      <div class="hint">${selectedTemplate ? 'Toca la hora de entrada en la línea de tiempo.' : 'Sin plantilla elegida, al tocar un hueco se crea un turno con la duración del último.'}</div>` : ''}
+      <div class="hint">${selectedTemplate ? 'Toca la hora de entrada en la línea de tiempo.' : 'Sin plantilla elegida, al tocar un hueco se crea un turno con tu horario habitual.'}</div>` : ''}
     ${gestureHint}
     ${renderTimeline({ items, context: contextBlocks(date, { includeShifts: false, includeStudy: true }), showNow: date === today() })}
   `;
@@ -71,7 +71,7 @@ export const work = {
         const dur = tpl ? shiftMinutes(tpl) + (Number(tpl.breakMin) || 0) : lastShiftMinutes();
         const start = fromMin(minute);
         const end = fromMin(minute + dur);
-        const s = await saveShift(newShift({ date, start, end, breakMin: tpl?.breakMin || 0, type: tpl?.type || inferType(start, end) }));
+        const s = await saveShift(newShift({ date, start, end, breakMin: tpl ? tpl.breakMin || 0 : Number(store.settings.work.breakMin) || 0, type: tpl?.type || inferType(start, end) }));
         toast(`Turno ${start}–${end}`, { action: 'Deshacer', onAction: () => deleteShift(s.id) });
       },
       onSwipe(dir) { ctx.go('work', { v: 'day', d: addDays(date, dir) }); },
@@ -123,6 +123,7 @@ export const work = {
           <div class="hint" style="margin-top:8px">${md[0].slice(5, 7)}/${md[0].slice(0, 4)}</div></div>
       </div>
       <div class="chips" style="margin-top:12px">
+        <button class="chip" data-action="habitual">${icon('clock')} Horario habitual</button>
         <button class="chip" data-action="quick">${icon('wand')} Entrada rápida</button>
         <button class="chip" data-action="copy-next">${icon('copy')} Copiar a la semana siguiente</button>
         <button class="chip" data-action="reuse">${icon('repeat')} Reutilizar semana anterior</button>
@@ -166,20 +167,11 @@ export const work = {
           .then((v) => { if (v === 'tl') ctx.go('work', { v: 'day', d }); else if (v === 'new') openShiftForm({ date: d }); else if (v) openShiftForm({ shift: store.get('shifts', v) }); });
         return;
       }
-      choose(formatLong(d), [
-        { label: 'Añadir turno', value: 'new', style: 'primary' },
-        { label: 'Colocar en la línea de tiempo', value: 'tl' },
-        ...templates().map((tp) => ({ label: `${tp.name} · ${tp.start}–${tp.end}`, value: `tpl:${tp.id}` })),
-        { label: dayOff(d)?.kind === 'rest' ? 'Quitar «Libre»' : 'Marcar como libre', value: 'rest' },
-        { label: dayOff(d)?.kind === 'vacation' ? 'Quitar vacaciones' : 'Marcar vacaciones', value: 'vacation' },
-      ]).then(async (v) => {
-        if (v === 'new') openShiftForm({ date: d });
-        else if (v === 'tl') ctx.go('work', { v: 'day', d });
-        else if (v?.startsWith('tpl:')) { await assignToDates(store.get('shiftTemplates', v.slice(4)), [d]); toast('Turno asignado'); }
-        else if (v) await setDaysOff([d], dayOff(d)?.kind === v ? null : v);
-      });
+      // Sin turno: se abre el formulario con las horas de entrada habituales (dos toques)
+      openShiftForm({ date: d });
     },
     quick(el, e, ctx) { openQuickSchedule(ctx.params.w || today()); },
+    habitual() { openHabitualForm(); },
     templates() { openTemplates(); },
     async 'copy-next'(el, e, ctx) {
       const from = startOfWeek(ctx.params.w || today());

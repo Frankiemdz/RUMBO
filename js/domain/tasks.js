@@ -29,10 +29,11 @@ export const completionId = (taskId, date) => `${taskId}|${date}`;
 
 /** Prioridades (matriz de Eisenhower). El número es también el orden. */
 export const PRIORITIES = {
-  1: { label: 'Urgente e importante', short: 'Urgente e importante', color: '#FF5C6C' },
-  2: { label: 'Importante, no urgente', short: 'Importante', color: '#4C8DFF' },
-  3: { label: 'Urgente, no importante', short: 'Urgente', color: '#F5A524' },
-  4: { label: 'Ni urgente ni importante', short: 'Opcional', color: '#8A94A6' },
+  // Los colores salen de variables CSS para que cada tema los adapte (ver css/themes.css)
+  1: { label: 'Urgente e importante', short: 'Urgente e importante', color: 'var(--p1)' },
+  2: { label: 'Importante, no urgente', short: 'Importante', color: 'var(--p2)' },
+  3: { label: 'Urgente, no importante', short: 'Urgente', color: 'var(--p3)' },
+  4: { label: 'Ni urgente ni importante', short: 'Opcional', color: 'var(--p4)' },
 };
 
 export const priorityOf = (task) => (PRIORITIES[task.priority] ? Number(task.priority) : 4);

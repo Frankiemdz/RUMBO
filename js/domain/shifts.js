@@ -12,7 +12,7 @@
  */
 import { store } from '../core/store.js';
 import { uid } from '../core/utils.js';
-import { addDays, toMin, weekDates, startOfWeek } from '../core/date.js';
+import { addDays, toMin, fromMin, weekDates, startOfWeek } from '../core/date.js';
 import { validateShift, assertValid } from '../core/validate.js';
 
 export const SHIFT_TYPES = {
@@ -142,3 +142,32 @@ export function previousWeeksWithShifts(beforeIso, n = 6) {
 }
 
 export const nextWeek = (iso) => addDays(startOfWeek(iso), 7);
+
+// ---------- Horario habitual (para añadir turnos en dos toques) ----------
+
+/**
+ * Horas de entrada a sugerir: las que el usuario guardó en Ajustes o,
+ * si no hay ninguna, las 3 más repetidas en su historial de turnos.
+ * @returns {{ starts: string[], suggested: boolean }}
+ */
+export function habitualStarts() {
+  const cfg = store.settings.work;
+  const saved = (cfg.starts || []).filter(Boolean);
+  if (saved.length) return { starts: [...new Set(saved)].sort(), suggested: false };
+  const count = new Map();
+  for (const s of store.all('shifts')) count.set(s.start, (count.get(s.start) || 0) + 1);
+  const top = [...count.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k).sort();
+  return { starts: top, suggested: true };
+}
+
+/** Turno a partir de una hora de entrada, con la duración y pausa habituales */
+export function habitualShift(date, start) {
+  const { hours, breakMin } = store.settings.work;
+  const total = Math.round((Number(hours) || 8) * 60) + (Number(breakMin) || 0);
+  const end = fromMin(toMin(start) + total);
+  return newShift({ date, start, end, breakMin: Number(breakMin) || 0, type: inferType(start, end) });
+}
+
+export function saveHabitual(patch) {
+  return store.updateSettings({ work: patch });
+}

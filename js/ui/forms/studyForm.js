@@ -1,7 +1,7 @@
 /** Formularios de Estudio y Hobbies: sesión (o rato) y asignaturas (o hobbies). */
 import { store } from '../../core/store.js';
 import { esc } from '../../core/utils.js';
-import { addDays, formatDuration } from '../../core/date.js';
+import { addDays, formatDuration, today as todayIso } from '../../core/date.js';
 import { ValidationError } from '../../core/validate.js';
 import { icon } from '../components/icons.js';
 import { openSheet, confirmAction, toast } from '../components/overlay.js';
@@ -17,7 +17,15 @@ export function openStudyForm({ session, date, preset = {}, kind } = {}) {
   const isNew = !session;
   const k = session ? kindOf(session) : kind || preset.kind || 'study';
   const ui = kindUI(k);
-  const s = structuredClone(session || newSession({ date, ...preset, kind: k }));
+  // Para hoy, la hora de inicio propuesta es la próxima media hora (luego basta con elegir la duración)
+  const base = {};
+  if (!session && !preset.start && (date || preset.date) === todayIso()) {
+    const now = new Date();
+    const m = Math.min(Math.ceil((now.getHours() * 60 + now.getMinutes()) / 30) * 30, 23 * 60);
+    const hh = (x) => `${String(Math.floor(x / 60)).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`;
+    base.start = hh(m); base.end = hh(Math.min(m + 60, 1439));
+  }
+  const s = structuredClone(session || newSession({ date, ...base, ...preset, kind: k }));
   const list = subjects(k);
 
   openSheet({
@@ -33,6 +41,7 @@ export function openStudyForm({ session, date, preset = {}, kind } = {}) {
         <label class="field"><span>Empieza</span><input type="time" name="start" value="${s.start}"></label>
         <label class="field"><span>Termina</span><input type="time" name="end" value="${s.end}"></label>
       </div>
+      <div class="chips" data-durs>${[30, 60, 120, 480].map((m) => `<button type="button" class="chip" data-dur="${m}">${formatDuration(m)}</button>`).join('')}</div>
       <div class="hint" data-summary></div>
       <div data-conflicts></div>
       <label class="switch-row"><div><b>Completada</b><div class="hint">${ui.doneHint}</div></div>
@@ -56,6 +65,20 @@ export function openStudyForm({ session, date, preset = {}, kind } = {}) {
       };
       ['date', 'start', 'end'].forEach((n) => f(n).addEventListener('change', refresh));
       refresh();
+      // Duraciones rápidas: la hora de fin se calcula desde la de inicio (como mucho hasta medianoche)
+      const markDur = () => {
+        const cur = read();
+        const mins = cur.start && cur.end ? sessionMinutes(cur) : 0;
+        el.querySelectorAll('[data-dur]').forEach((x) => x.classList.toggle('on', Number(x.dataset.dur) === mins));
+      };
+      el.querySelectorAll('[data-dur]').forEach((b) => b.addEventListener('click', () => {
+        const [h, mm] = f('start').value.split(':').map(Number);
+        const end = Math.min(h * 60 + mm + Number(b.dataset.dur), 24 * 60);
+        f('end').value = end >= 1440 ? '00:00' : `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+        refresh(); markDur();
+      }));
+      ['start', 'end'].forEach((n) => f(n).addEventListener('change', markDur));
+      markDur();
       el.querySelectorAll('[data-subj]').forEach((b) => b.addEventListener('click', () => {
         s.subjectId = s.subjectId === b.dataset.subj ? null : b.dataset.subj;
         el.querySelectorAll('[data-subj]').forEach((x) => x.classList.toggle('on', x.dataset.subj === s.subjectId));

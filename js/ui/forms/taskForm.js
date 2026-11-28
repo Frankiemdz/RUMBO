@@ -15,7 +15,8 @@ import { conflictsFor, freeSlots } from '../../domain/planner.js';
 import { taskToEvent, shareICS, markExported } from '../../domain/ics.js';
 import { periodKey } from '../../core/date.js';
 
-const ESTIMATES = [15, 30, 45, 60, 90, 120, 180];
+// Duraciones rápidas: 0,5 h · 1 h · 2 h · 8 h (y un valor libre en minutos)
+const ESTIMATES = [30, 60, 120, 480];
 
 const PRIORITY_HINT = {
   1: 'Hazla cuanto antes',
@@ -56,7 +57,7 @@ export function openTaskForm({ task, date, preset = {} } = {}) {
     </div>
 
     <div class="field">
-      <span>Tiempo estimado</span>
+      <span>Duración</span>
       <div class="chips" data-estimates>
         ${ESTIMATES.map((m) => `<button type="button" class="chip ${Number(t.estimateMin) === m ? 'on' : ''}" data-est="${m}">${formatDuration(m)}</button>`).join('')}
         <input class="input" name="estimateCustom" type="number" inputmode="numeric" min="1" max="1440" placeholder="min" style="width:86px;min-height:36px;padding:6px 10px" value="${t.estimateMin && !ESTIMATES.includes(Number(t.estimateMin)) ? t.estimateMin : ''}">
@@ -169,6 +170,13 @@ export function openTaskForm({ task, date, preset = {} } = {}) {
         t.estimateMin = Number(t.estimateMin) === m ? null : m;
         $$('[data-est]').forEach((x) => x.classList.toggle('on', Number(x.dataset.est) === Number(t.estimateMin)));
         f('estimateCustom').value = '';
+        // Si ya hay hora de inicio, la de fin se calcula sola
+        if (t.estimateMin && f('startTime').value) {
+          const [h, mm] = f('startTime').value.split(':').map(Number);
+          const end = Math.min(h * 60 + mm + t.estimateMin, 24 * 60 - 1);
+          f('endTime').value = `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+          refreshPlanner();
+        }
       }));
       f('estimateCustom').addEventListener('input', (e) => {
         t.estimateMin = e.target.value ? Number(e.target.value) : null;

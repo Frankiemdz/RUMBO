@@ -7,7 +7,7 @@ import { icon } from '../components/icons.js';
 import { openSheet, confirmAction, toast } from '../components/overlay.js';
 import {
   SHIFT_TYPES, newShift, saveShift, deleteShift, copyShiftTo, templates, saveTemplate, deleteTemplate,
-  inferType, shiftMinutes, saveShifts, setDaysOff, clearDates,
+  inferType, shiftMinutes, saveShifts, setDaysOff, clearDates, habitualStarts, habitualShift, saveHabitual,
 } from '../../domain/shifts.js';
 import { parseSchedule } from '../../domain/shiftParser.js';
 import { shiftToEvent, shareICS, markExported } from '../../domain/ics.js';
@@ -15,9 +15,26 @@ import { shiftToEvent, shareICS, markExported } from '../../domain/ics.js';
 const typeSeg = (type) => `<div class="seg" data-types>${Object.entries(SHIFT_TYPES).map(([k, t]) =>
   `<button type="button" data-type="${k}" class="${type === k ? 'on' : ''}">${t.label}</button>`).join('')}</div>`;
 
-export function openShiftForm({ shift, date } = {}) {
+/** Bloque de horas de entrada habituales (solo al crear un turno) */
+function habitualBlock() {
+  const { starts, suggested } = habitualStarts();
+  const { hours, breakMin } = store.settings.work;
+  if (!starts.length) {
+    return `<div class="habit-box"><div class="grow"><b>Añade en dos toques</b><div class="hint">Guarda tus horas de entrada habituales y los turnos se crearán solos.</div></div>
+      <button type="button" class="btn small" data-habit-config>${icon('settings')} Configurar</button></div>`;
+  }
+  return `<div class="habit-box">
+    <div class="row between" style="width:100%"><b>${suggested ? 'Tus entradas más repetidas' : 'Entrada habitual'}</b>
+      <button type="button" class="hint" data-habit-config style="color:var(--blue)">Cambiar</button></div>
+    <div class="habit-starts">${starts.map((st) => `<button type="button" class="habit-start" data-habit="${st}">${st}</button>`).join('')}</div>
+    <div class="habit-confirm hidden" data-habit-confirm></div>
+    <div class="hint">${formatDuration(Math.round(hours * 60))} de trabajo${breakMin ? ` + ${breakMin} min de pausa` : ''} por turno</div>
+  </div>`;
+}
+
+export function openShiftForm({ shift, date, preset = {} } = {}) {
   const isNew = !shift;
-  const s = structuredClone(shift || newShift({ date }));
+  const s = structuredClone(shift || newShift({ date, ...preset }));
   let typeTouched = !isNew;
   const tpls = templates();
   const copyDates = Array.from({ length: 14 }, (_, i) => addDays(startOfWeek(s.date), i)).filter((d) => d !== s.date);
@@ -26,6 +43,7 @@ export function openShiftForm({ shift, date } = {}) {
   openSheet({
     title: isNew ? 'Nuevo turno' : 'Editar turno',
     body: `
+      ${isNew ? habitualBlock() : ''}
       ${tpls.length ? `<div class="field"><span>Plantillas</span><div class="chips">${tpls.map((t) =>
         `<button type="button" class="chip" style="--c:${SHIFT_TYPES[t.type]?.color}" data-tpl="${t.id}"><i class="dot"></i>${esc(t.name)} · ${t.start}–${t.end}</button>`).join('')}</div></div>` : ''}
       <label class="field"><span>Fecha</span><input type="date" name="date" value="${s.date}"></label>
@@ -39,7 +57,9 @@ export function openShiftForm({ shift, date } = {}) {
       <label class="field"><span>Notas</span><textarea name="notes" rows="2" placeholder="Tienda, compañeros, tareas…">${esc(s.notes || '')}</textarea></label>
       <div data-errors></div>
       <button type="button" class="btn ghost" data-save-tpl>${icon('layers')} Guardar como plantilla</button>
-      ${isNew ? '' : `
+      ${isNew ? `<div class="grid-2">
+        <button type="button" class="btn" data-off="rest">${icon('moon')} Día libre</button>
+        <button type="button" class="btn" data-off="vacation">${icon('plane')} Vacaciones</button></div>` : `
       <div class="field"><span>Copiar este turno a otros días</span>
         <div class="chips" data-copy>${copyDates.map((d) => `<button type="button" class="chip" data-d="${d}">${formatShort(d)}</button>`).join('')}</div>
         <button type="button" class="btn small" data-copy-go disabled>${icon('copy')} Copiar a los días elegidos</button>
@@ -73,6 +93,40 @@ export function openShiftForm({ shift, date } = {}) {
       }));
       summary();
 
+      // ---- Horario habitual: tocar una hora → «¿Turno de X h?» → Sí guarda / No permite ajustar ----
+      $$('[data-habit-config]').forEach((b) => b.addEventListener('click', () => openHabitualForm()));
+      $$('[data-habit]').forEach((b) => b.addEventListener('click', () => {
+        const proposal = habitualShift(f('date').value, b.dataset.habit);
+        $$('[data-habit]').forEach((x) => x.classList.toggle('on', x === b));
+        const box = $('[data-habit-confirm]');
+        box.classList.remove('hidden');
+        box.innerHTML = `<div class="q">¿Turno de ${formatDuration(shiftMinutes(proposal))}?</div>
+          <div class="hint tnum">${proposal.start} → ${proposal.end}${proposal.end <= proposal.start ? ' (+1 día)' : ''}${proposal.breakMin ? ` · pausa ${proposal.breakMin} min` : ''}</div>
+          <div class="grid-2" style="margin-top:10px">
+            <button type="button" class="btn primary" data-habit-yes>Sí, añadir</button>
+            <button type="button" class="btn" data-habit-no>No, ajustar</button>
+          </div>`;
+        box.querySelector('[data-habit-yes]').addEventListener('click', async () => {
+          try {
+            const saved = await saveShift({ ...proposal, notes: f('notes').value });
+            close();
+            toast(`Turno ${saved.start}–${saved.end} añadido`, { action: 'Deshacer', onAction: () => deleteShift(saved.id) });
+          } catch (e) { showErr(e); }
+        });
+        box.querySelector('[data-habit-no]').addEventListener('click', () => {
+          f('start').value = proposal.start; f('end').value = proposal.end; f('breakMin').value = proposal.breakMin;
+          typeTouched = false; summary();
+          box.classList.add('hidden');
+          f('end').scrollIntoView({ behavior: 'smooth', block: 'center' });
+          f('end').focus(); // en el iPhone abre directamente la rueda de la hora
+        });
+      }));
+      $$('[data-off]').forEach((b) => b.addEventListener('click', async () => {
+        await setDaysOff([f('date').value], b.dataset.off);
+        close();
+        toast(b.dataset.off === 'vacation' ? 'Marcado como vacaciones' : 'Marcado como día libre');
+      }));
+
       const showErr = (err) => {
         const msgs = err instanceof ValidationError ? err.errors : [err.message];
         $('[data-errors]').innerHTML = `<div class="errors">${msgs.map(esc).join('<br>')}</div>`;
@@ -100,6 +154,46 @@ export function openShiftForm({ shift, date } = {}) {
         if (a === 'cal') exportShifts([store.get('shifts', s.id)]);
         if (a === 'del' && await confirmAction('¿Eliminar turno?', '', 'Eliminar')) { await deleteShift(s.id); close(); toast('Turno eliminado'); }
       }));
+    },
+  });
+}
+
+/** Ajustes del horario habitual: horas de entrada, horas de trabajo y pausa */
+export function openHabitualForm() {
+  const w = store.settings.work;
+  const starts = [...(w.starts || []), '', '', ''].slice(0, 3);
+  openSheet({
+    title: 'Mi horario habitual',
+    body: `<p class="hint" style="margin:0">Al añadir un turno solo tendrás que tocar la hora de entrada y confirmar.</p>
+      <div class="field"><span>Horas de entrada (hasta 3)</span>
+        <div class="grid-3">${starts.map((st, i) => `<input type="time" class="input" name="s${i}" value="${st}">`).join('')}</div></div>
+      <div class="field"><span>Horas de trabajo por turno</span>
+        <div class="chips">${[4, 6, 7, 8, 9].map((h) => `<button type="button" class="chip ${Number(w.hours) === h ? 'on' : ''}" data-h="${h}">${h} h</button>`).join('')}
+          <input type="number" class="input" name="hours" step="0.5" min="0.5" max="16" value="${w.hours}" style="width:80px;min-height:36px;padding:6px 10px"></div></div>
+      <div class="field"><span>Pausa</span>
+        <div class="chips">${[0, 15, 30, 45, 60].map((m) => `<button type="button" class="chip ${Number(w.breakMin) === m ? 'on' : ''}" data-b="${m}">${m ? `${m} min` : 'Sin pausa'}</button>`).join('')}</div></div>
+      <div data-errors></div>`,
+    foot: '<button class="btn accent" data-save>Guardar</button>',
+    onMount(el, close) {
+      let breakMin = Number(w.breakMin) || 0;
+      const hoursInput = el.querySelector('[name="hours"]');
+      el.querySelectorAll('[data-h]').forEach((b) => b.addEventListener('click', () => {
+        hoursInput.value = b.dataset.h;
+        el.querySelectorAll('[data-h]').forEach((x) => x.classList.toggle('on', x === b));
+      }));
+      hoursInput.addEventListener('input', () => el.querySelectorAll('[data-h]').forEach((x) => x.classList.toggle('on', x.dataset.h === hoursInput.value)));
+      el.querySelectorAll('[data-b]').forEach((b) => b.addEventListener('click', () => {
+        breakMin = Number(b.dataset.b);
+        el.querySelectorAll('[data-b]').forEach((x) => x.classList.toggle('on', x === b));
+      }));
+      el.querySelector('[data-save]').addEventListener('click', async () => {
+        const hours = Number(hoursInput.value);
+        if (!(hours > 0 && hours <= 16)) { el.querySelector('[data-errors]').innerHTML = '<div class="errors">Indica entre 0,5 y 16 horas.</div>'; return; }
+        const list = [0, 1, 2].map((i) => el.querySelector(`[name="s${i}"]`).value).filter(Boolean);
+        await saveHabitual({ starts: [...new Set(list)].sort(), hours, breakMin });
+        close();
+        toast('Horario habitual guardado');
+      });
     },
   });
 }

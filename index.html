@@ -34,12 +34,24 @@
   <link rel="apple-touch-startup-image" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-1640x2360.png">
   <link rel="apple-touch-startup-image" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="icons/splash/splash-1536x2048.png">
 
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/themes.css">
+  <script>
+    // Aplica el tema guardado antes de pintar la página (evita un destello del tema oscuro)
+    try {
+      var t = localStorage.getItem('rumbo:theme');
+      if (t && t !== 'night') {
+        document.documentElement.dataset.theme = t;
+        document.querySelector('meta[name="theme-color"]').content = t === 'rosa' ? '#FFFFFF' : '#F5F3EC';
+      }
+    } catch (e) {}
+  </script>
   <link rel="modulepreload" href="js/app.js">
 </head>
 <body>
-  <div id="splash" style="position:fixed;inset:0;display:grid;place-items:center;background:#0A0E16;z-index:100">
+  <div id="splash" style="position:fixed;inset:0;display:grid;place-items:center;background:var(--bg, #0A0E16);z-index:100">
     <img src="icons/icon-192.png" alt="" width="84" height="84" style="border-radius:22px">
   </div>
   <header id="header" class="app-header"></header>

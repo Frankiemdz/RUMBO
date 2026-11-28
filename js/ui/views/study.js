@@ -83,7 +83,7 @@ function dayView(kind, date) {
     <div class="section-title" style="margin-top:16px"><span>Colocar rápido</span><button data-action="subjects">${ui.groups}</button></div>
     ${list.length ? `<div class="palette">${list.map((s) => `<button class="chip ${selected === s.id ? 'on' : ''}" style="--c:${s.color}" data-action="pick-subject" data-id="${s.id}"><i class="dot"></i>${esc(s.name)}</button>`).join('')}</div>
       <div class="palette" style="align-items:center"><span class="hint" style="flex:none">Duración:</span>${[30, 45, 60, 90, 120].map((m) => `<button class="chip ${st.minutes === m ? 'on' : ''}" data-action="duration" data-m="${m}" style="padding:4px 10px;font-size:13px">${formatDuration(m)}</button>`).join('')}</div>
-      <div class="hint" style="margin-top:6px">${selected ? `Toca un hueco para colocar ${esc(subjectById(selected)?.name)}.` : `Elige ${kind === 'hobby' ? 'un hobby' : 'una asignatura'} y toca un hueco de la línea de tiempo.`}</div>`
+      <div class="hint" style="margin-top:6px">${selected ? `Toca un hueco para colocar ${esc(subjectById(selected)?.name)}.` : `Elige ${kind === 'hobby' ? 'una actividad' : 'una asignatura'} y toca un hueco de la línea de tiempo.`}</div>`
       : `<button class="btn block" data-action="new-subject">${icon('plus')} ${ui.addGroups}</button>`}
     ${sessions.length ? `<div class="stack" style="margin-top:12px">${sessions.map(studyRow).join('')}</div>` : ''}
     ${gestureHint}
@@ -115,7 +115,7 @@ function weekView(kind, ref) {
       <div class="card tight"><span class="label">Planificadas</span><div class="big tnum" style="font-size:22px">${formatDuration(sum.planned)}</div>
         <div style="margin-top:6px">${barLine(sum.planned ? sum.done / sum.planned : 0, ui.defaultColor, 'thin')}</div></div>
     </div>
-    ${list.length ? `<div class="section-title"><span>Por ${kind === 'hobby' ? 'hobby' : 'asignatura'}</span></div><div class="card stack">${rows}</div>` : ''}
+    ${list.length ? `<div class="section-title"><span>Por ${kind === 'hobby' ? 'actividad' : 'asignatura'}</span></div><div class="card stack">${rows}</div>` : ''}
     <div class="chips" style="margin-top:12px">
       <button class="chip" data-action="copy-week">${icon('copy')} Copiar a la semana siguiente</button>
       <button class="chip" data-action="export-week">${icon('calendar')} Exportar semana</button>

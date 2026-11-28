@@ -57,7 +57,7 @@ function statsView(params) {
     <div class="grid-3">
       <div class="card tight"><span class="label" style="color:var(--work)">Trabajo</span><div class="big tnum" style="font-size:19px">${formatDuration(minutesInRange(wk[0], wk[6]))}</div></div>
       <div class="card tight"><span class="label" style="color:var(--violet)">Estudio</span><div class="big tnum" style="font-size:19px">${formatDuration(study.done)}</div><div class="hint">de ${formatDuration(study.planned)}</div></div>
-      <div class="card tight"><span class="label" style="color:#2EC4C4">Hobbies</span><div class="big tnum" style="font-size:19px">${formatDuration(hobby.done)}</div><div class="hint">de ${formatDuration(hobby.planned)}</div></div>
+      <div class="card tight"><span class="label" style="color:var(--teal)">Para ti</span><div class="big tnum" style="font-size:19px">${formatDuration(hobby.done)}</div><div class="hint">de ${formatDuration(hobby.planned)}</div></div>
     </div>
     <div class="hint" style="margin:6px 4px 0">Estudio y hobbies cuentan las sesiones marcadas como hechas.</div>
 

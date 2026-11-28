@@ -45,7 +45,7 @@ export const agenda = {
         <button class="icon-btn" data-action="month" data-d="1" aria-label="Mes siguiente">${icon('chevronR')}</button>
       </div>
       <div class="cal">${['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((x) => `<div class="wd">${x}</div>`).join('')}${cells}</div>
-      <div class="legend"><span><i style="--c:#FF5C6C"></i>Tareas (color = prioridad)</span><span><i style="--c:var(--work)"></i>Trabajo</span><span><i style="--c:var(--violet);border-radius:2px"></i>Estudio y hobbies</span><span><i style="--c:var(--violet)"></i>Libre / vacaciones</span></div>
+      <div class="legend"><span><i style="--c:var(--p1)"></i>Tareas (color = prioridad)</span><span><i style="--c:var(--work)"></i>Trabajo</span><span><i style="--c:var(--violet);border-radius:2px"></i>Estudio y para ti</span><span><i style="--c:var(--violet)"></i>Libre / vacaciones</span></div>
 
       <div class="section-title"><span>${esc(formatLong(sel))}</span>${sel !== t ? '<button data-action="pick" data-d="' + t + '">Hoy</button>' : ''}</div>
       <div class="grid-2">

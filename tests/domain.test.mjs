@@ -172,6 +172,17 @@ await test('hobbies: separados del estudio y categoría Hobbies', async () => {
   assert.ok(fresh.some((a) => a.id === 'hobby_first'));
 });
 
+await test('horario habitual: entradas sugeridas y turno en un toque', async () => {
+  const { habitualStarts, habitualShift, saveHabitual } = await import('../js/domain/shifts.js');
+  assert.ok(habitualStarts().suggested); // sin configurar: sugiere desde el historial
+  await saveHabitual({ starts: ['14:00', '09:00'], hours: 8, breakMin: 30 });
+  assert.deepEqual(habitualStarts(), { starts: ['09:00', '14:00'], suggested: false });
+  const s = habitualShift(t0, '14:00');
+  assert.equal(s.end, '22:30'); assert.equal(s.breakMin, 30); assert.equal(s.type, 'afternoon');
+  const night = habitualShift(t0, '22:00');
+  assert.equal(night.end, '06:30'); assert.equal(night.type, 'night');
+});
+
 await test('migración v3 añade «Hobbies» a categorías existentes', async () => {
   const old = new MemoryAdapter();
   old.s.categories = { c1: { id: 'c1', name: 'Estudios', color: '#000', order: 0 } };
