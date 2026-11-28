@@ -24,7 +24,8 @@ No tiene dependencias ni paso de compilación: es HTML, CSS y JavaScript (módul
 - **Para ti**: hobbies, deporte y ocio. Funciona igual que Estudio (mismos gestos y vistas Día/Semana). Existe también la categoría «Hobbies».
 - **Turnos en dos toques**: en Ajustes → «Mi horario habitual» guardas hasta 3 horas de entrada, las horas de trabajo y la pausa. Al añadir un turno tocas la hora y la app pregunta «¿Turno de 8 h?»: **Sí** lo guarda y **No** te deja ajustar las horas.
 - **Duraciones rápidas** (0,5 h · 1 h · 2 h · 8 h) al crear tareas, estudio o tiempo para ti.
-- **Temas**: Noche (oscuro), Rosa palo y Salvia, en Ajustes → Apariencia.
+- **Temas**: Noche (oscuro), Rosa palo y Salvia, desde el botón de tema del inicio o en Ajustes → Apariencia.
+- **Enviar sugerencia** (Ajustes): abre el correo con un mensaje preparado que incluye versión y dispositivo. La dirección se configura en `js/config.js`.
 - **Mi trabajo**: turnos (también nocturnos y partidos), pausas, tipos, notas, plantillas, duplicar, copiar a otros días, selección múltiple, copiar o reutilizar semanas, días libres y vacaciones, horas por semana y por mes, entrada rápida en lenguaje natural con vista previa editable, y exportación ICS.
 - **Rachas flexibles**: umbral configurable (25–100 %), días de descanso fijos, «hoy descanso», comodines semanales. Los días sin tareas, los de descanso y las vacaciones nunca rompen la racha. Las medallas no se pierden.
 - **Ajustes**: nombre, franja del día, horas de referencia, categorías, copia de seguridad (exportar, combinar o reemplazar) y exportar todo al calendario.

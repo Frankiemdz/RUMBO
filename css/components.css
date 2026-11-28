@@ -421,6 +421,14 @@ button.hero:active { transform: scale(.99); }
 .name-ask .input { flex: 1; min-width: 0; min-height: 40px; padding: 8px 12px; }
 .name-ask .icon-btn { width: 36px; height: 36px; }
 
+/* ---------- Enviar sugerencia ---------- */
+.feedback-card { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; color: inherit; font: inherit; margin-top: 6px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--blue) 14%, var(--s1)), color-mix(in srgb, var(--violet) 12%, var(--s1))); }
+.feedback-card .ico { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; background: var(--blue); color: var(--on-accent); }
+.feedback-card .ico svg { width: 20px; height: 20px; }
+.feedback-card .chev { width: 18px; height: 18px; color: var(--text-3); flex: none; }
+.feedback-card:active { transform: scale(.99); }
+
 /* ---------- Selector de tema ---------- */
 .theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .theme-opt { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px; border-radius: var(--radius); background: var(--s1); border: 1.5px solid var(--line); text-align: left; color: var(--text); }

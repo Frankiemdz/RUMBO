@@ -1,3 +1,6 @@
+import { openSheet } from './components/overlay.js';
+import { store } from '../core/store.js';
+
 /**
  * Temas de color. Los colores están en css/base.css (Noche) y css/themes.css (resto).
  * Aquí solo se aplica el tema elegido y se recuerda para el próximo arranque.
@@ -15,4 +18,33 @@ export function applyTheme(id = 'night') {
   else root.dataset.theme = theme.id;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.bar);
   try { localStorage.setItem('rumbo:theme', theme.id); } catch { /* sin almacenamiento */ }
+}
+
+/** Tarjetas de tema reutilizables (Ajustes y selector rápido) */
+export function themeCards(current) {
+  return `<div class="theme-grid">${THEMES.map((t) => `<button type="button" class="theme-opt ${current === t.id ? 'on' : ''}" data-action="theme" data-id="${t.id}" aria-pressed="${current === t.id}">
+    <span class="sw">${t.swatches.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+    <b>${t.name}</b><small>${t.desc}</small></button>`).join('')}</div>`;
+}
+
+export async function setTheme(id) {
+  applyTheme(id);
+  await store.updateSettings({ theme: id });
+}
+
+/** Selector rápido desde el inicio: el tema cambia al instante para poder comparar */
+export function openThemePicker() {
+  openSheet({
+    title: 'Elige tu tema',
+    body: `<div data-cards>${themeCards(store.settings.theme)}</div>
+      <p class="hint" style="margin:0">Se aplica al momento. Puedes cambiarlo cuando quieras.</p>`,
+    onMount(el) {
+      el.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-action="theme"]');
+        if (!b) return;
+        await setTheme(b.dataset.id);
+        el.querySelector('[data-cards]').innerHTML = themeCards(b.dataset.id);
+      });
+    },
+  });
 }

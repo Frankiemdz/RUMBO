@@ -4,7 +4,7 @@
  * - Estrategia stale-while-revalidate: responde desde caché al instante y actualiza en segundo plano.
  * - Al cambiar CACHE_VERSION se instala una versión nueva y la app ofrece «Actualizar».
  */
-const CACHE_VERSION = 'rumbo-v1.5.0';
+const CACHE_VERSION = 'rumbo-v1.5.1';
 const SHELL = [
   './',
   './css/base.css',
@@ -20,6 +20,8 @@ const SHELL = [
   './icons/maskable-512.png',
   './index.html',
   './js/app.js',
+  './js/config.js',
+  './js/ui/feedback.js',
   './js/ui/theme.js',
   './js/ui/blockKinds.js',
   './js/core/date.js',

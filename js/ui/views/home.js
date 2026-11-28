@@ -11,6 +11,7 @@ import { shiftsForDate, dayOff, minutesInRange } from '../../domain/shifts.js';
 import { openTaskForm } from '../forms/taskForm.js';
 import { openShiftForm } from '../forms/shiftForm.js';
 import { openStudyForm } from '../forms/studyForm.js';
+import { openThemePicker } from '../theme.js';
 
 /** localStorage puede fallar en algunos modos del navegador: nunca debe romper la pantalla */
 function safeGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
@@ -77,7 +78,8 @@ export const home = {
   id: 'home',
   header() {
     return `<div><h1>${greeting()}</h1><div class="sub">${formatLong(today())}</div></div>
-      <div class="row"><button class="icon-btn" data-nav="progress" aria-label="Mis datos">${icon('chart')}</button>
+      <div class="row"><button class="icon-btn" data-action="theme-picker" aria-label="Cambiar tema">${icon('contrast')}</button>
+      <button class="icon-btn" data-nav="progress" aria-label="Mis datos">${icon('chart')}</button>
       <button class="icon-btn" data-nav="settings" aria-label="Ajustes">${icon('settings')}</button></div>`;
   },
   render() {
@@ -145,6 +147,7 @@ export const home = {
   },
   actions: {
     'quick-task'() { openTaskForm(); },
+    'theme-picker'() { openThemePicker(); },
     async 'save-name'() {
       const name = document.querySelector('[data-name-input]')?.value.trim();
       if (name) await store.updateSettings({ name });

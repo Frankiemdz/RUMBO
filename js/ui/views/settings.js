@@ -10,9 +10,11 @@ import { taskToEvent, shiftToEvent, studyToEvent, shareICS } from '../../domain/
 import { subjectById } from '../../domain/study.js';
 import { today } from '../../core/date.js';
 import { openHabitualForm } from '../forms/shiftForm.js';
-import { THEMES, applyTheme } from '../theme.js';
+import { themeCards, setTheme } from '../theme.js';
+import { APP_VERSION } from '../../config.js';
+import { openFeedback } from '../feedback.js';
 
-export const APP_VERSION = '1.5.0';
+export { APP_VERSION };
 
 export const settings = {
   id: 'settings',
@@ -21,6 +23,12 @@ export const settings = {
     const s = store.settings;
     const last = s.lastBackup ? new Date(s.lastBackup).toLocaleDateString('es-ES') : 'nunca';
     return `
+      <button class="card feedback-card" data-action="feedback">
+        <span class="ico">${icon('sparkle')}</span>
+        <div class="grow"><b>Enviar sugerencia</b><div class="hint">¿Qué te gusta, qué falta o qué falla? Se abre tu correo con todo preparado.</div></div>
+        ${icon('chevronR', 'chev')}
+      </button>
+
       <div class="section-title"><span>Perfil</span></div>
       <div class="card stack">
         <label class="field"><span>Tu nombre (para saludarte)</span><input data-setting="name" value="${esc(s.name)}" placeholder="Tu nombre"></label>
@@ -33,9 +41,7 @@ export const settings = {
       </div>
 
       <div class="section-title"><span>Apariencia</span></div>
-      <div class="theme-grid">${THEMES.map((t) => `<button class="theme-opt ${s.theme === t.id ? 'on' : ''}" data-action="theme" data-id="${t.id}" aria-pressed="${s.theme === t.id}">
-        <span class="sw">${t.swatches.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
-        <b>${t.name}</b><small>${t.desc}</small></button>`).join('')}</div>
+      ${themeCards(s.theme)}
 
       <div class="section-title"><span>Trabajo</span></div>
       <div class="list"><button class="list-row button" style="--c:var(--work)" data-action="habitual"><div class="ico">${icon('clock')}</div>
@@ -113,7 +119,8 @@ export const settings = {
       return store.updateSettings({ streak: { restWeekdays: [...set] } });
     },
     habitual: () => openHabitualForm(),
-    async theme(el) { applyTheme(el.dataset.id); await store.updateSettings({ theme: el.dataset.id }); },
+    theme: (el) => setTheme(el.dataset.id),
+    feedback: () => openFeedback(),
     'new-cat': () => categoryForm(),
     'edit-cat': (el) => categoryForm(store.get('categories', el.dataset.id)),
     backup: () => exportBackup(),
