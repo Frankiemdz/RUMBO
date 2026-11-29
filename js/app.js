@@ -38,9 +38,9 @@ import { setSessionDone } from './domain/study.js';
 const VIEWS = { home, agenda, sections, tasks, goals, work, study, hobbies, progress, settings };
 const TABS = [
   ['home', 'Hoy', 'home'],
-  ['agenda', 'Agenda', 'calendar'],
-  ['tasks', 'Tareas', 'list'],
   ['sections', 'Secciones', 'grid'],
+  ['tasks', 'Tareas', 'list'],
+  ['agenda', 'Agenda', 'calendar'],
 ];
 
 const router = new Router(VIEWS, 'home');
