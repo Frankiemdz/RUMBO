@@ -18,13 +18,13 @@ No tiene dependencias ni paso de compilación: es HTML, CSS y JavaScript (módul
   - 🔴 1 · Urgente e importante · 🔵 2 · Importante, no urgente · 🟠 3 · Urgente, no importante · ⚪ 4 · Ni urgente ni importante
 - **Botón «+»**: alta rápida con nombre, prioridad (obligatoria), tiempo estimado, fecha o «sin fecha», hora de inicio y de fin, categoría, puntual o repetida (días), objetivo asociado, opcional y descripción. Te avisa si se solapa con un turno y te propone huecos libres.
 - **Objetivos**: diarios (hábitos con historial de 7 días), semanales, mensuales y anuales. Pueden ser «conseguido/no», cuantificables (las actividades asociadas suman solas) o por pasos. Un objetivo anual se puede dividir en mensuales y semanales. Se pueden pasar al siguiente periodo sin penalización, y queda un registro de los objetivos alcanzados.
-- **Agenda**: calendario mensual con tareas (color = prioridad) y turnos, detalle del día, tiempo libre, solapamientos y exportación del mes.
-- **Línea de tiempo (vista «Día» en Mi trabajo y en Estudio)**: mantén pulsado un bloque para **moverlo**, arrastra sus tiradores para **alargarlo o acortarlo** (en intervalos de 15 min), toca un hueco para **crear** uno (con la plantilla o asignatura elegida) y desliza a los lados para **cambiar de día**. Los turnos, el estudio y las actividades con hora se ven juntos para detectar solapamientos.
+- **Agenda** (todo en una pestaña): vista **Día** con tarjetas de turnos, estudio, tiempo para ti y tareas con hora sobre la línea de tiempo (se mueven y se estiran), arriba lo que no tiene hora y los objetivos de la semana; tocar un hueco abre «Añadir a las HH:MM» (Tarea, Turno, Estudio, Para ti). Botón **Mes** para el calendario mensual. Menú **⋯**: semana de trabajo, entrada rápida de turnos, horario habitual, plantillas, asignaturas, actividades y exportar el mes.
+- **Línea de tiempo (Agenda → Día)**: mantén pulsado un bloque para **moverlo**, arrastra sus tiradores para **alargarlo o acortarlo** (en intervalos de 15 min), toca un hueco para **crear** uno (con la plantilla o asignatura elegida) y desliza a los lados para **cambiar de día**. Los turnos, el estudio y las actividades con hora se ven juntos para detectar solapamientos.
 - **Estudio**: asignaturas con color y objetivo semanal de horas, sesiones colocadas en la línea de tiempo, marcarlas como hechas (suman a la racha; las no hechas nunca restan), horas por asignatura y semana, copiar la semana siguiente y exportar a Calendario.
 - **Para ti**: hobbies, deporte y ocio. Funciona igual que Estudio (mismos gestos y vistas Día/Semana). Existe también la categoría «Hobbies».
 - **Turnos en dos toques**: en Ajustes → «Mi horario habitual» guardas hasta 3 horas de entrada, las horas de trabajo y la pausa. Al añadir un turno tocas la hora y la app pregunta «¿Turno de 8 h?»: **Sí** lo guarda y **No** te deja ajustar las horas.
 - **Duraciones rápidas** (0,5 h · 1 h · 2 h · 8 h) al crear tareas, estudio o tiempo para ti.
-- **Temas**: Noche (oscuro), Rosa palo y Salvia, desde el botón de tema del inicio o en Ajustes → Apariencia.
+- **Temas**: Salvia (predeterminado), Pale y Noche, desde el botón de tema del inicio o en Ajustes → Apariencia.
 - **Enviar sugerencia** (Ajustes): abre el correo con un mensaje preparado que incluye versión y dispositivo. La dirección se configura en `js/config.js`.
 - **Mi trabajo**: turnos (también nocturnos y partidos), pausas, tipos, notas, plantillas, duplicar, copiar a otros días, selección múltiple, copiar o reutilizar semanas, días libres y vacaciones, horas por semana y por mes, entrada rápida en lenguaje natural con vista previa editable, y exportación ICS.
 - **Rachas flexibles**: umbral configurable (25–100 %), días de descanso fijos, «hoy descanso», comodines semanales. Los días sin tareas, los de descanso y las vacaciones nunca rompen la racha. Las medallas no se pierden.
@@ -64,7 +64,17 @@ Después, en la web de GitHub: **Settings → Pages → Build and deployment →
 
 Otras opciones: Netlify o Vercel (arrastrando la carpeta), o cualquier hosting estático con HTTPS.
 
-### Publicar una actualización
+### Publicar una actualización (Windows, con el script)
+
+Desde la carpeta del repositorio, con el zip de la versión nueva descargado:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\actualizar.ps1 "$HOME\Downloads\rumbo.zip" "v1.5.4: descripción del cambio"
+```
+
+El script copia la versión exacta (también elimina archivos que ya no existen), comprueba que no falta nada imprescindible y hace `git add`, `commit` y `push`.
+
+### Publicar una actualización (a mano)
 
 1. Cambia `CACHE_VERSION` en `sw.js` (por ejemplo `rumbo-v1.0.1`). Si añades archivos nuevos, añádelos también a la lista `SHELL`.
 2. Sube los cambios:

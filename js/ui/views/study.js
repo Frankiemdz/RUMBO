@@ -143,15 +143,17 @@ export function makeBlocksView(kind) {
   const route = ui.route;
   return {
     id: route,
-    header: () => `<div><h1>${ui.title}</h1><div class="sub">${ui.sub}</div></div>`,
+    back: 'agenda',
+    header: () => `<div class="row"><button class="icon-btn" data-nav="agenda" aria-label="Volver a la agenda">${icon('chevronL')}</button><div><h1>${ui.title}</h1><div class="sub">${ui.sub}</div></div></div>`,
     render(params) {
-      const v = params.v || 'day';
+      // La vista de día ahora está en la Agenda unificada; aquí quedan la semana y la lista
+      const v = params.v === 'week' ? 'week' : 'subjects';
       const date = params.d || today();
       const body = v === 'day' ? dayView(kind, date) : v === 'week' ? weekView(kind, date) : subjectsView(kind);
-      return `${segmented([['day', 'Día'], ['week', 'Semana'], ['subjects', ui.groups]], v, 'view')}${body}`;
+      return `${segmented([['subjects', ui.groups], ['week', 'Semana']], v, 'view')}${body}`;
     },
     mount(root, ctx) {
-      if ((ctx.params.v || 'day') !== 'day') return;
+      if (ctx.params.v !== 'day') return;
       const date = ctx.params.d || today();
       const st = picker[kind];
       bindTimeline(root, {
@@ -180,7 +182,7 @@ export function makeBlocksView(kind) {
       view(el, e, ctx) { ctx.go(route, { v: el.dataset.value, d: ctx.params.d || today() }); },
       day(el, e, ctx) { const d = Number(el.dataset.d); ctx.go(route, { v: 'day', d: d ? addDays(ctx.params.d || today(), d) : today() }); },
       wk(el, e, ctx) { const d = Number(el.dataset.d); ctx.go(route, { v: 'week', d: d ? addDays(startOfWeek(ctx.params.d || today()), 7 * d) : today() }); },
-      'open-day'(el, e, ctx) { ctx.go(route, { v: 'day', d: el.dataset.d }); },
+      'open-day'(el, e, ctx) { ctx.go('agenda', { d: el.dataset.d }); },
       'pick-subject'(el, e, ctx) { picker[kind].subject = picker[kind].subject === el.dataset.id ? null : el.dataset.id; ctx.refresh(); },
       duration(el, e, ctx) { picker[kind].minutes = Number(el.dataset.m); ctx.refresh(); },
       subjects(el, e, ctx) { ctx.go(route, { v: 'subjects' }); },

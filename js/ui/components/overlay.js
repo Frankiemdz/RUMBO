@@ -39,7 +39,10 @@ export function openSheet({ title, body, foot = '', onMount, onClose }) {
     onClose?.();
   };
   stack.push(close);
-  backdrop.addEventListener('click', close);
+  // En móvil, el «click» del mismo toque que abrió la hoja puede caer sobre el fondo y cerrarla
+  // al instante (pasaba al tocar la línea de tiempo). Se ignoran los toques del primer instante.
+  const openedAt = Date.now();
+  backdrop.addEventListener('click', () => { if (Date.now() - openedAt > 450) close(); });
   el.querySelector('[data-close]').addEventListener('click', close);
 
   // Deslizar hacia abajo desde la cabecera para cerrar

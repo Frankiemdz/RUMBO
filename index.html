@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Rumbo</title>
   <meta name="description" content="Organización personal, objetivos y recompensas, sin presión.">
-  <meta name="theme-color" content="#0A0E16">
+  <meta name="theme-color" content="#F5F3EC">
   <meta name="color-scheme" content="dark">
 
   <!-- PWA / iOS -->
@@ -41,8 +41,8 @@
   <script>
     // Aplica el tema guardado antes de pintar la página (evita un destello del tema oscuro)
     try {
-      var t = localStorage.getItem('rumbo:theme');
-      if (t && t !== 'night') {
+      var t = localStorage.getItem('rumbo:theme') || 'salvia'; // Salvia es el tema predeterminado
+      if (t !== 'night') {
         document.documentElement.dataset.theme = t;
         document.querySelector('meta[name="theme-color"]').content = t === 'rosa' ? '#FFFFFF' : '#F5F3EC';
       }

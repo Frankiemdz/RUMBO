@@ -22,6 +22,7 @@ import { toggleDone, isDone } from './domain/tasks.js';
 import { openTaskForm } from './ui/forms/taskForm.js';
 import { openShiftForm } from './ui/forms/shiftForm.js';
 import { home } from './ui/views/home.js';
+import { openAddMenu } from './ui/views/agenda.js';
 import { tasks } from './ui/views/tasks.js';
 import { goals } from './ui/views/goals.js';
 import { agenda } from './ui/views/agenda.js';
@@ -35,12 +36,9 @@ import { setSessionDone } from './domain/study.js';
 const VIEWS = { home, tasks, goals, agenda, work, study, hobbies, progress, settings };
 const TABS = [
   ['home', 'Hoy', 'home'],
+  ['agenda', 'Agenda', 'calendar'],
   ['tasks', 'Tareas', 'list'],
   ['goals', 'Objetivos', 'target'],
-  ['agenda', 'Agenda', 'calendar'],
-  ['work', 'Trabajo', 'briefcase'],
-  ['study', 'Estudio', 'book'],
-  ['hobbies', 'Para ti', 'palette'],
 ];
 
 const router = new Router(VIEWS, 'home');
@@ -161,7 +159,7 @@ document.getElementById('fab').addEventListener('click', () => {
   if (current.name === 'work') openShiftForm({ date: current.params.d || today() });
   else if (current.name === 'study') openStudyForm({ date: current.params.d || today(), kind: 'study' });
   else if (current.name === 'hobbies') openStudyForm({ date: current.params.d || today(), kind: 'hobby' });
-  else if (current.name === 'agenda') openTaskForm({ date: current.params.d || today(), preset: { date: current.params.d || today() } });
+  else if (current.name === 'agenda') openAddMenu(current.params.d || today());
   else if (current.name === 'tasks' && current.params.f === 'pending') openTaskForm({ preset: { date: null } });
   else openTaskForm();
 });

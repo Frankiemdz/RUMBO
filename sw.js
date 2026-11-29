@@ -1,11 +1,11 @@
 /**
  * Service Worker de Rumbo.
  * - Precarga la "app shell" para que funcione sin conexión.
- * - Estrategia stale-while-revalidate: responde desde caché al instante y actualiza en segundo plano.
+ * - Red primero para el código (versiones siempre coherentes) y caché primero para imágenes y fuentes.
  * - Al cambiar CACHE_VERSION se instala la versión nueva y se activa sola (skipWaiting):
  *   la app se recarga automáticamente en cuanto es seguro hacerlo.
  */
-const CACHE_VERSION = 'rumbo-v1.5.2';
+const CACHE_VERSION = 'rumbo-v1.6.0';
 const SHELL = [
   './',
   './css/base.css',
@@ -64,10 +64,14 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  // cache: 'reload' evita copiar archivos antiguos de la caché HTTP del navegador
-  event.waitUntil(caches.open(CACHE_VERSION)
-    .then((c) => c.addAll(SHELL.map((url) => new Request(url, { cache: 'reload' }))))
-    .then(() => self.skipWaiting()));
+  // Se guarda archivo a archivo: si alguno falta en el servidor, el resto se guarda igual
+  // y la actualización no se bloquea. cache: 'reload' evita copias antiguas de la caché HTTP.
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_VERSION);
+    await Promise.all(SHELL.map((url) => cache.add(new Request(url, { cache: 'reload' }))
+      .catch((err) => console.warn('[sw] no se pudo guardar', url, err))));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -82,20 +86,45 @@ self.addEventListener('message', (event) => {
   if (event.data === 'skipWaiting') self.skipWaiting();
 });
 
+/**
+ * Estrategia:
+ * - Páginas, JavaScript, CSS y manifest: primero la red (así nunca se mezclan archivos de
+ *   versiones distintas) y, sin conexión, la copia guardada.
+ * - Imágenes y fuentes: primero la copia guardada (cambian poco y cargan al instante).
+ */
+const NETWORK_FIRST = /\.(?:html|js|css|webmanifest)$|\/$/;
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE_VERSION);
-    const cached = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
-    const network = fetch(req).then((res) => {
-      if (res.ok && res.type === 'basic') cache.put(req, res.clone());
-      return res;
-    }).catch(() => null);
-    if (cached) { event.waitUntil(network); return cached; }
-    const res = await network;
-    if (res) return res;
-    if (req.mode === 'navigate') return cache.match('./index.html');
-    return new Response('', { status: 504, statusText: 'Sin conexión' });
-  })());
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  const networkFirst = req.mode === 'navigate' || NETWORK_FIRST.test(url.pathname);
+  event.respondWith(networkFirst ? fromNetwork(req) : fromCache(req));
 });
+
+async function fromNetwork(req) {
+  const cache = await caches.open(CACHE_VERSION);
+  try {
+    const res = await fetch(req, { cache: 'no-cache' });
+    if (res.ok) cache.put(req, res.clone());
+    return res;
+  } catch {
+    const cached = await cache.match(req, { ignoreSearch: req.mode === 'navigate' });
+    if (cached) return cached;
+    if (req.mode === 'navigate') return (await cache.match('./index.html')) || (await cache.match('./'));
+    return new Response('', { status: 504, statusText: 'Sin conexión' });
+  }
+}
+
+async function fromCache(req) {
+  const cache = await caches.open(CACHE_VERSION);
+  const cached = await cache.match(req);
+  if (cached) return cached;
+  try {
+    const res = await fetch(req);
+    if (res.ok) cache.put(req, res.clone());
+    return res;
+  } catch {
+    return new Response('', { status: 504, statusText: 'Sin conexión' });
+  }
+}

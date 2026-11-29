@@ -9,7 +9,7 @@ import { ValidationError } from '../../core/validate.js';
 import { icon } from '../components/icons.js';
 import { openSheet, choose, confirmAction, toast } from '../components/overlay.js';
 import { categories } from '../../domain/categories.js';
-import { newTask, saveTask, deleteTask, postpone, skipOccurrence, PRIORITIES, slotMinutes } from '../../domain/tasks.js';
+import { newTask, saveTask, deleteTask, postpone, skipOccurrence, PRIORITIES, slotMinutes, isDone, setDone } from '../../domain/tasks.js';
 import { PERIODS } from '../../domain/goals.js';
 import { conflictsFor, freeSlots } from '../../domain/planner.js';
 import { taskToEvent, shareICS, markExported } from '../../domain/ics.js';
@@ -110,6 +110,7 @@ export function openTaskForm({ task, date, preset = {} } = {}) {
     <div data-errors></div>
 
     ${isNew ? '' : `<div class="stack">
+      <button type="button" class="btn primary block" data-act="done">${icon('check')} ${isDone(t.id, occurrence) ? 'Marcar como pendiente' : 'Marcar como hecha'}</button>
       <button type="button" class="btn block" data-act="calendar">${icon('calendar')} Añadir al calendario</button>
       <div class="grid-2">
         <button type="button" class="btn" data-act="postpone">${icon('arrowR')} Posponer</button>
@@ -263,6 +264,12 @@ export function openTaskForm({ task, date, preset = {} } = {}) {
       el.querySelectorAll('[data-act]').forEach((b) => b.addEventListener('click', async () => {
         const act = b.dataset.act;
         if (act === 'calendar') exportTask(task);
+        if (act === 'done') {
+          const willBeDone = !isDone(task.id, occurrence);
+          await setDone(store.get('tasks', task.id) || task, occurrence, willBeDone);
+          close();
+          toast(willBeDone ? '¡Hecha!' : 'Marcada como pendiente');
+        }
         if (act === 'duplicate') { await saveTask({ ...collect(), id: newTask().id, calendarExportedAt: null, doneAt: null, createdAt: null }); close(); toast('Duplicada'); }
         if (act === 'skip') { await skipOccurrence(task, occurrence); close(); toast('Saltada por hoy. ¡Descansa!'); }
         if (act === 'postpone') {

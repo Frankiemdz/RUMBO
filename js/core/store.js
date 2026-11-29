@@ -10,7 +10,7 @@
 import { COLLECTIONS, createAdapter } from './db.js';
 import { uid } from './utils.js';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export const DEFAULT_SETTINGS = {
   id: 'settings',
@@ -24,7 +24,8 @@ export const DEFAULT_SETTINGS = {
   workHoursTarget: 40,
   // Horario habitual: horas de entrada frecuentes, horas de trabajo por turno y pausa
   work: { starts: [], hours: 8, breakMin: 0 },
-  theme: 'night',       // 'night' | 'rosa' | 'salvia'
+  theme: 'salvia',      // 'night' (Noche) | 'rosa' (Pale) | 'salvia' (Salvia, predeterminado)
+  themeChosen: false,   // true cuando el usuario elige tema a mano
   restDays: [],          // días de descanso personales marcados a mano ('YYYY-MM-DD')
   updatedAt: 0,
 };
@@ -69,6 +70,13 @@ class Store extends EventTarget {
       if (meta.version < 3 && this.data.categories.size && !this.all('categories').some((c) => c.name.trim().toLowerCase() === 'hobbies')) {
         const order = this.data.categories.size;
         await this.put('categories', { id: uid('cat'), name: 'Hobbies', color: '#2EC4C4', order }, { silent: true });
+      }
+      // v3 -> v4: Salvia pasa a ser el tema predeterminado para quien no eligió tema a mano.
+      if (meta.version < 4) {
+        const st = this.data.settings.get('settings');
+        if (st && !st.themeChosen && (!st.theme || st.theme === 'night')) {
+          await this.put('settings', { ...st, theme: 'salvia' }, { silent: true });
+        }
       }
       meta.version = SCHEMA_VERSION;
       await this.put('meta', meta, { silent: true });

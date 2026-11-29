@@ -50,15 +50,16 @@ function dayView(date) {
 
 export const work = {
   id: 'work',
-  header: () => `<div><h1>Mi trabajo</h1><div class="sub">Turnos y horas</div></div>
+  back: 'agenda',
+  header: () => `<div class="row"><button class="icon-btn" data-nav="agenda" aria-label="Volver a la agenda">${icon('chevronL')}</button><div><h1>Semana de trabajo</h1><div class="sub">Turnos y horas</div></div></div>
     <button class="icon-btn" data-action="select-mode" aria-label="Seleccionar días">${icon('list')}</button>`,
   render(params) {
-    const seg = segmented([['week', 'Semana'], ['day', 'Día']], params.v === 'day' ? 'day' : 'week', 'mode');
-    if (params.v === 'day') return seg + dayView(params.d || today());
-    return seg + this.weekView(params);
+    // La vista de día de los turnos ahora vive en la Agenda unificada
+    return this.weekView(params);
   },
   mount(root, ctx) {
-    if (ctx.params.v !== 'day') return;
+    return; // sin línea de tiempo propia: la planificación por horas está en la Agenda
+    // eslint-disable-next-line no-unreachable
     const date = ctx.params.d || today();
     bindTimeline(root, {
       async onChange(id, kind, start, end) {
@@ -149,7 +150,7 @@ export const work = {
       ctx.go('work', { v: 'day', d: d ? addDays(ctx.params.d || today(), d) : today() });
     },
     'pick-tpl'(el, e, ctx) { selectedTemplate = selectedTemplate === el.dataset.id ? null : el.dataset.id; ctx.refresh(); },
-    'open-day'(el, e, ctx) { ctx.go('work', { v: 'day', d: el.dataset.d }); },
+    'open-day'(el, e, ctx) { ctx.go('agenda', { d: el.dataset.d }); },
     week(el, e, ctx) { ctx.go('work', { w: addDays(startOfWeek(ctx.params.w || today()), 7 * Number(el.dataset.d)) }); },
     'week-now'(el, e, ctx) { ctx.go('work'); },
     'select-mode'(el, e, ctx) { selecting = !selecting; selection.clear(); ctx.refresh(); },
@@ -158,13 +159,13 @@ export const work = {
       if (selecting) { selection.has(d) ? selection.delete(d) : selection.add(d); ctx.refresh(); return; }
       const shifts = shiftsForDate(d);
       if (shifts.length === 1) {
-        choose(formatLong(d), [{ label: `Editar turno ${shifts[0].start}–${shifts[0].end}`, value: 'edit', style: 'primary' }, { label: 'Ajustar en la línea de tiempo', value: 'tl' }])
-          .then((v) => { if (v === 'edit') openShiftForm({ shift: shifts[0] }); if (v === 'tl') ctx.go('work', { v: 'day', d }); });
+        choose(formatLong(d), [{ label: `Editar turno ${shifts[0].start}–${shifts[0].end}`, value: 'edit', style: 'primary' }, { label: 'Ver el día en la agenda', value: 'tl' }])
+          .then((v) => { if (v === 'edit') openShiftForm({ shift: shifts[0] }); if (v === 'tl') ctx.go('agenda', { d }); });
         return;
       }
       if (shifts.length > 1) {
-        choose(formatLong(d), [...shifts.map((s) => ({ label: `Editar ${s.start}–${s.end}`, value: s.id })), { label: 'Añadir otro turno', value: 'new' }, { label: 'Ajustar en la línea de tiempo', value: 'tl' }])
-          .then((v) => { if (v === 'tl') ctx.go('work', { v: 'day', d }); else if (v === 'new') openShiftForm({ date: d }); else if (v) openShiftForm({ shift: store.get('shifts', v) }); });
+        choose(formatLong(d), [...shifts.map((s) => ({ label: `Editar ${s.start}–${s.end}`, value: s.id })), { label: 'Añadir otro turno', value: 'new' }, { label: 'Ver el día en la agenda', value: 'tl' }])
+          .then((v) => { if (v === 'tl') ctx.go('agenda', { d }); else if (v === 'new') openShiftForm({ date: d }); else if (v) openShiftForm({ shift: store.get('shifts', v) }); });
         return;
       }
       // Sin turno: se abre el formulario con las horas de entrada habituales (dos toques)
