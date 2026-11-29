@@ -198,6 +198,7 @@ export const agenda = {
   id: 'agenda',
   header: (params) => `<div><h1>Agenda</h1><div class="sub">Tu día de un vistazo</div></div>
     <div class="row">
+      <button class="icon-btn" data-action="add" aria-label="Añadir">${icon('plus')}</button>
       <button class="btn small" data-action="toggle-view">${icon('calendar')} ${params.v === 'month' ? 'Día' : 'Mes'}</button>
       <button class="icon-btn" data-action="manage" aria-label="Gestionar">${icon('more')}</button>
     </div>`,
@@ -244,5 +245,6 @@ export const agenda = {
     'open-day'(el, e, ctx) { ctx.go('agenda', { d: el.dataset.d }); },
     'edit-goal'(el) { openGoalForm({ goal: store.get('goals', el.dataset.id) }); },
     manage(el, e, ctx) { return manageMenu(ctx); },
+    add(el, e, ctx) { openAddMenu(ctx.params.d || today()); },
   },
 };

@@ -2,6 +2,8 @@
 import { esc } from '../../core/utils.js';
 import { today, formatDuration } from '../../core/date.js';
 import { taskRow, segmented, empty, ring } from '../components/components.js';
+import { icon } from '../components/icons.js';
+import { openTaskForm } from '../forms/taskForm.js';
 import { tasklist, PRIORITIES, priorityOf, estimateTotal, dayStats } from '../../domain/tasks.js';
 import { freeMinutes } from '../../domain/planner.js';
 
@@ -9,7 +11,8 @@ const FILTERS = [['pending', 'Pendientes'], ['today', 'Hoy'], ['done', 'Hechas']
 
 export const tasks = {
   id: 'tasks',
-  header: () => '<div><h1>Tareas</h1><div class="sub">Ordenadas por prioridad</div></div>',
+  header: () => `<div><h1>Tareas</h1><div class="sub">Ordenadas por prioridad</div></div>
+    <button class="icon-btn" data-action="new-task" aria-label="Nueva tarea">${icon('plus')}</button>`,
   render(params) {
     const filter = params.f || 'pending';
     const items = tasklist(filter);
@@ -42,5 +45,6 @@ export const tasks = {
   },
   actions: {
     filter(el, e, ctx) { ctx.go('tasks', { f: el.dataset.value }); },
+    'new-task'(el, e, ctx) { openTaskForm(ctx.params.f === 'pending' || !ctx.params.f ? { preset: { date: null } } : {}); },
   },
 };

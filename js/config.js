@@ -4,5 +4,5 @@
  * (Es visible en el código público; si prefieres, usa una dirección solo para la app.)
  */
 export const APP_NAME = 'Rumbo';
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.6.1';
 export const FEEDBACK_EMAIL = 'fjdh1990@gmail.com';

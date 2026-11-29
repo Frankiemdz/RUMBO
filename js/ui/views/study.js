@@ -143,8 +143,8 @@ export function makeBlocksView(kind) {
   const route = ui.route;
   return {
     id: route,
-    back: 'agenda',
-    header: () => `<div class="row"><button class="icon-btn" data-nav="agenda" aria-label="Volver a la agenda">${icon('chevronL')}</button><div><h1>${ui.title}</h1><div class="sub">${ui.sub}</div></div></div>`,
+    back: 'sections',
+    header: () => `<div class="row"><button class="icon-btn" data-action="back" aria-label="Volver">${icon('chevronL')}</button><div><h1>${ui.title}</h1><div class="sub">${ui.sub}</div></div></div>`,
     render(params) {
       // La vista de día ahora está en la Agenda unificada; aquí quedan la semana y la lista
       const v = params.v === 'week' ? 'week' : 'subjects';

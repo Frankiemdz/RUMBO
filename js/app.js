@@ -16,13 +16,13 @@ import { icon } from './ui/components/icons.js';
 import { brand } from './ui/components/logo.js';
 import { APP_VERSION } from './config.js';
 import { applyTheme } from './ui/theme.js';
-import { toast, celebrate, sparks } from './ui/components/overlay.js';
+import { toast, celebrate, sparks, closeAllSheets } from './ui/components/overlay.js';
 import { evaluateAchievements } from './domain/achievements.js';
 import { toggleDone, isDone } from './domain/tasks.js';
 import { openTaskForm } from './ui/forms/taskForm.js';
 import { openShiftForm } from './ui/forms/shiftForm.js';
 import { home } from './ui/views/home.js';
-import { openAddMenu } from './ui/views/agenda.js';
+import { sections } from './ui/views/sections.js';
 import { tasks } from './ui/views/tasks.js';
 import { goals } from './ui/views/goals.js';
 import { agenda } from './ui/views/agenda.js';
@@ -33,12 +33,12 @@ import { study, hobbies } from './ui/views/study.js';
 import { openStudyForm } from './ui/forms/studyForm.js';
 import { setSessionDone } from './domain/study.js';
 
-const VIEWS = { home, tasks, goals, agenda, work, study, hobbies, progress, settings };
+const VIEWS = { home, agenda, sections, tasks, goals, work, study, hobbies, progress, settings };
 const TABS = [
   ['home', 'Hoy', 'home'],
   ['agenda', 'Agenda', 'calendar'],
   ['tasks', 'Tareas', 'list'],
-  ['goals', 'Objetivos', 'target'],
+  ['sections', 'Secciones', 'grid'],
 ];
 
 const router = new Router(VIEWS, 'home');
@@ -127,6 +127,12 @@ const globalActions = {
     const s = store.get('studySessions', el.dataset.id);
     if (s) openStudyForm({ session: s });
   },
+  /** Botón «volver»: vuelve a la pantalla anterior o, si no hay, a la sección padre */
+  back() {
+    const view = VIEWS[current.name];
+    if (navStack > 1) { navStack -= 2; history.back(); } // al volver, la ruta suma 1 otra vez
+    else router.go(view.back || 'home');
+  },
   'open-task'(el) {
     const task = store.get('tasks', el.dataset.id);
     if (task) openTaskForm({ task, date: el.dataset.date || null });
@@ -154,17 +160,11 @@ document.addEventListener('click', (e) => {
   Promise.resolve(fn(el, e, ctx)).catch((err) => { console.error(err); toast(err.message || 'Algo ha fallado'); });
 });
 
-document.getElementById('fab').addEventListener('click', () => {
-  // Contexto: en «Trabajo» el + añade un turno; en el resto, una actividad
-  if (current.name === 'work') openShiftForm({ date: current.params.d || today() });
-  else if (current.name === 'study') openStudyForm({ date: current.params.d || today(), kind: 'study' });
-  else if (current.name === 'hobbies') openStudyForm({ date: current.params.d || today(), kind: 'hobby' });
-  else if (current.name === 'agenda') openAddMenu(current.params.d || today());
-  else if (current.name === 'tasks' && current.params.f === 'pending') openTaskForm({ preset: { date: null } });
-  else openTaskForm();
-});
 
+let navStack = 0; // pantallas visitadas en esta sesión (para saber si «volver» puede ir atrás)
 router.addEventListener('route', (e) => {
+  navStack += 1;
+  closeAllSheets(); // al cambiar de pantalla (o volver atrás) no deben quedar ventanas abiertas
   const changed = e.detail.name !== current.name;
   current = e.detail;
   if (changed) window.scrollTo({ top: 0 });

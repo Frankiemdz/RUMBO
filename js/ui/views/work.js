@@ -50,8 +50,8 @@ function dayView(date) {
 
 export const work = {
   id: 'work',
-  back: 'agenda',
-  header: () => `<div class="row"><button class="icon-btn" data-nav="agenda" aria-label="Volver a la agenda">${icon('chevronL')}</button><div><h1>Semana de trabajo</h1><div class="sub">Turnos y horas</div></div></div>
+  back: 'sections',
+  header: () => `<div class="row"><button class="icon-btn" data-action="back" aria-label="Volver">${icon('chevronL')}</button><div><h1>Semana de trabajo</h1><div class="sub">Turnos y horas</div></div></div>
     <button class="icon-btn" data-action="select-mode" aria-label="Seleccionar días">${icon('list')}</button>`,
   render(params) {
     // La vista de día de los turnos ahora vive en la Agenda unificada

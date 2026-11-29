@@ -72,7 +72,8 @@ function dailyView() {
 
 export const goals = {
   id: 'goals',
-  header: () => '<div><h1>Objetivos</h1><div class="sub">Avanza a tu ritmo</div></div>',
+  back: 'sections',
+  header: () => `<div class="row"><button class="icon-btn" data-action="back" aria-label="Volver">${icon('chevronL')}</button><div><h1>Objetivos</h1><div class="sub">Avanza a tu ritmo</div></div></div>`,
   render(params) {
     const tab = params.tab || 'day';
     if (tab === 'day') return `${segmented(TABS, tab, 'tab')}${dailyView()}`;

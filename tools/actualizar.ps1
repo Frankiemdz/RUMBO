@@ -13,9 +13,12 @@
 param(
   [Parameter(Mandatory = $true)][string]$Zip,
   [Parameter(Mandatory = $true)][string]$Mensaje,
-  [string]$Repo = (Split-Path -Parent $PSScriptRoot)
+  [string]$Repo = ''
 )
 $ErrorActionPreference = 'Stop'
+# En PowerShell 5.1 $PSScriptRoot no está disponible en los valores por defecto de param(),
+# así que la carpeta del repositorio se calcula aquí (la carpeta padre de tools\).
+if (-not $Repo) { $Repo = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path) }
 $repo = $Repo
 $tmp = Join-Path $env:TEMP 'rumbo-nueva'
 

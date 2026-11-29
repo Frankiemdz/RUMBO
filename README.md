@@ -12,6 +12,7 @@ No tiene dependencias ni paso de compilación: es HTML, CSS y JavaScript (módul
 
 ## Funcionalidades
 
+- **Barra de abajo**: Hoy · Agenda · Tareas · Secciones. «Secciones» reúne Objetivos, Trabajo, Estudio, Para ti y Datos con tarjetas grandes.
 - **Hoy** (inicio), solo lo que se usa a diario: «Tu equilibrio» (quesito con el reparto semanal entre trabajo, estudio y tiempo para ti, y la racha), cuatro botones grandes para añadir, la checklist de hoy con una barra de progreso y los 3 próximos eventos.
 - **Datos** (icono de gráfico o tocando el resumen): % semanal y mensual, racha, tareas completadas, objetivos del mes y del año, horas de trabajo/estudio/hobbies, calendario de cumplimiento, gráficos, hábitos, historial y «Mis logros».
 - **Tareas**: lista por prioridad (matriz de Eisenhower) con colores y tiempo estimado. Filtros: Pendientes, Hoy y Hechas. Admite tareas sin fecha.

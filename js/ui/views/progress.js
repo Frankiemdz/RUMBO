@@ -119,7 +119,7 @@ function achievementsView() {
 export const progress = {
   id: 'progress',
   back: 'home',
-  header: () => `<div class="row"><button class="icon-btn" data-nav="home" aria-label="Volver">${icon('chevronL')}</button><div><h1>Datos</h1></div></div>`,
+  header: () => `<div class="row"><button class="icon-btn" data-action="back" aria-label="Volver">${icon('chevronL')}</button><div><h1>Datos</h1></div></div>`,
   render(params) {
     const tab = params.tab || 'stats';
     return `${segmented([['stats', 'Datos'], ['achievements', 'Mis logros']], tab, 'tab')}
