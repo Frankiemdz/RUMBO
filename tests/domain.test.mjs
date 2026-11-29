@@ -190,7 +190,7 @@ await test('migración v3 añade «Hobbies» a categorías existentes', async ()
   const { store: s2 } = await import('../js/core/store.js?v3');
   await s2.init(old);
   assert.ok(s2.all('categories').some((c) => c.name === 'Hobbies'));
-  assert.equal(s2.get('meta', 'schema').version, 4);
+  assert.equal(s2.get('meta', 'schema').version, 5);
 });
 
 console.log(`\n${passed} pruebas superadas`);

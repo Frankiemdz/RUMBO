@@ -29,6 +29,11 @@ No tiene dependencias ni paso de compilación: es HTML, CSS y JavaScript (módul
 - **Enviar sugerencia** (Ajustes): abre el correo con un mensaje preparado que incluye versión y dispositivo. La dirección se configura en `js/config.js`.
 - **Mi trabajo**: turnos (también nocturnos y partidos), pausas, tipos, notas, plantillas, duplicar, copiar a otros días, selección múltiple, copiar o reutilizar semanas, días libres y vacaciones, horas por semana y por mes, entrada rápida en lenguaje natural con vista previa editable, y exportación ICS.
 - **Rachas flexibles**: umbral configurable (25–100 %), días de descanso fijos, «hoy descanso», comodines semanales. Los días sin tareas, los de descanso y las vacaciones nunca rompen la racha. Las medallas no se pierden.
+- **Bienvenida en 3 pasos** la primera vez: nombre, tema y horario habitual (se puede saltar).
+- **Resumen semanal** en Hoy los lunes: tareas, días redondos, logros y horas de trabajo, estudio y para ti de la semana anterior, con atajo para fijar un objetivo semanal.
+- **Recordatorio de copia de seguridad** si hace más de 14 días de la última (se puede posponer una semana).
+- **Concentración** (Secciones o una sesión de estudio): Pomodoro 25/5, 50/10 o 15/3, sigue contando con la app cerrada, pantalla encendida, aviso sonoro y se puede minimizar. Al acabar marca la sesión de estudio como hecha.
+- **Más de 100 logros** en 11 categorías, con barra de progreso, logros secretos y celebración proporcional (los pequeños, un aviso; los grandes, pantalla completa).
 - **Ajustes**: nombre, franja del día, horas de referencia, categorías, copia de seguridad (exportar, combinar o reemplazar) y exportar todo al calendario.
 
 ## Ejecutar en local

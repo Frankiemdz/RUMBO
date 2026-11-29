@@ -9,8 +9,12 @@ import { periodProgress } from '../../domain/goals.js';
 import { minutesInRange } from '../../domain/shifts.js';
 import { weekSummary } from '../../domain/study.js';
 import { computeStreaks } from '../../domain/streaks.js';
+import { openFocus } from '../focus.js';
 
 export const sections = {
+  actions: {
+    focus() { openFocus(); },
+  },
   id: 'sections',
   header: () => '<div><h1>Secciones</h1><div class="sub">Todo lo que organizas, en un sitio</div></div>',
   render() {
@@ -26,9 +30,10 @@ export const sections = {
       { nav: 'work', label: 'Trabajo', ic: 'briefcase', c: 'var(--work)', stat: work ? `${formatDuration(work)} esta semana` : 'Sin turnos esta semana' },
       { nav: 'study', label: 'Estudio', ic: 'book', c: 'var(--violet)', stat: study.planned ? `${formatDuration(study.done)} de ${formatDuration(study.planned)}` : 'Nada planificado' },
       { nav: 'hobbies', label: 'Para ti', ic: 'palette', c: 'var(--teal)', stat: forYou.planned ? `${formatDuration(forYou.planned)} reservadas` : 'Reserva un rato' },
-      { nav: 'progress', label: 'Datos y logros', ic: 'chart', c: 'var(--orange)', stat: streak.current ? `${streak.current} días de racha` : 'Tu progreso', wide: true },
+      { action: 'focus', label: 'Concentración', ic: 'clock', c: 'var(--violet)', stat: 'Temporizador de foco' },
+      { nav: 'progress', label: 'Datos y logros', ic: 'chart', c: 'var(--orange)', stat: streak.current ? `${streak.current} días de racha` : 'Tu progreso' },
     ];
-    return `<div class="section-grid">${cards.map((x) => `<button class="section-card ${x.wide ? 'wide' : ''}" data-nav="${x.nav}" style="--c:${x.c}">
+    return `<div class="section-grid">${cards.map((x) => `<button class="section-card ${x.wide ? 'wide' : ''}" ${x.nav ? `data-nav="${x.nav}"` : `data-action="${x.action}"`} style="--c:${x.c}">
       <span class="ico">${icon(x.ic)}</span><b>${esc(x.label)}</b><small>${esc(x.stat)}</small></button>`).join('')}</div>`;
   },
 };

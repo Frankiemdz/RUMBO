@@ -265,6 +265,78 @@
 .spark { position: fixed; width: 6px; height: 6px; border-radius: 2px; pointer-events: none; z-index: 91; animation: spark 1s var(--ease) forwards; }
 @keyframes spark { to { transform: translate(var(--dx), var(--dy)) rotate(260deg); opacity: 0; } }
 
+/* ---------- Bienvenida ---------- */
+.onboard { position: fixed; inset: 0; z-index: 75; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+  padding: calc(var(--safe-top) + 14px) 22px calc(var(--safe-bottom) + 18px); animation: fade-in .3s; overflow-y: auto; }
+.ob-top { display: flex; align-items: center; justify-content: space-between; }
+.ob-dots { display: flex; gap: 6px; }
+.ob-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); transition: width .25s, background .25s; }
+.ob-dots i.on { width: 22px; border-radius: 4px; background: var(--blue); }
+.ob-body { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; max-width: 520px; width: 100%; margin: 0 auto; padding: 20px 0; animation: view-in .3s var(--ease); }
+.ob-body h1 { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin: 0; line-height: 1.15; }
+.ob-body p { margin: 0; line-height: 1.45; }
+.ob-hero { display: flex; justify-content: flex-start; }
+.ob-foot { display: flex; justify-content: space-between; gap: 10px; max-width: 520px; width: 100%; margin: 0 auto; }
+.ob-foot .btn.accent { min-width: 150px; }
+
+/* ---------- Avisos del inicio (copia de seguridad y resumen semanal) ---------- */
+.home-card { display: flex; gap: 12px; align-items: flex-start; padding: 14px; margin-top: 12px; border-radius: var(--radius); background: var(--s1); border: 1px solid var(--line); }
+.home-card .ico { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex: none; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.home-card .ico svg { width: 19px; height: 19px; }
+.home-card b { font-size: 15px; }
+.home-card .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.summary-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.summary-stats div { background: var(--s2); border-radius: 12px; padding: 8px 10px; }
+.summary-stats b { display: block; font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.summary-stats small { font-size: 11.5px; color: var(--text-3); }
+
+/* ---------- Temporizador de concentración ---------- */
+.focus-screen {
+  --focus-c: var(--violet);
+  position: fixed; inset: 0; z-index: 70;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  padding: calc(var(--safe-top) + 20px) 24px calc(var(--safe-bottom) + 24px);
+  background: var(--bg); color: var(--text);
+  animation: fade-in .25s;
+}
+.focus-screen.is-break { --focus-c: var(--green); }
+.focus-top { position: absolute; top: calc(var(--safe-top) + 12px); left: 16px; right: 16px; display: flex; align-items: center; justify-content: space-between; }
+.focus-ring { position: relative; width: 260px; height: 260px; }
+.focus-ring [data-arc] { transition: stroke-dashoffset .5s linear, stroke .3s; }
+.focus-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.focus-center .phase { font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--focus-c); }
+.focus-center .time { font-size: 58px; font-weight: 300; letter-spacing: -0.02em; }
+.focus-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.focus-icon { width: 72px; height: 72px; margin: 0 auto; border-radius: 22px; display: grid; place-items: center; color: var(--violet); background: color-mix(in srgb, var(--violet) 15%, transparent); }
+.focus-icon svg { width: 34px; height: 34px; }
+/* Minimizado: una píldora abajo para seguir usando la app */
+.focus-screen.mini { inset: auto 12px calc(var(--tabbar-h) + var(--safe-bottom) + 10px) 12px; padding: 10px 14px; flex-direction: row; gap: 12px; justify-content: space-between; border-radius: 18px; border: 1px solid var(--line-strong); box-shadow: var(--shadow); background: var(--s1); }
+.focus-screen.mini .focus-top { position: static; order: 3; }
+.focus-screen.mini .focus-top .hint { display: none; }
+.focus-screen.mini .focus-ring { width: auto; height: auto; }
+.focus-screen.mini .focus-ring svg, .focus-screen.mini .focus-actions, .focus-screen.mini > p, .focus-screen.mini [data-blocks] { display: none; }
+.focus-screen.mini .focus-center { position: static; flex-direction: row; gap: 10px; }
+.focus-screen.mini .time { font-size: 22px; font-weight: 600; }
+.focus-screen.mini [data-min] svg { transform: rotate(180deg); }
+
+/* ---------- Mis logros por categorías ---------- */
+.ach-cat { background: var(--s1); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.ach-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px 8px; text-align: left; color: var(--text); }
+.ach-head .ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); flex: none; }
+.ach-head .ico svg { width: 18px; height: 18px; }
+.ach-head .chev { width: 16px; height: 16px; color: var(--text-3); }
+.ach-bar { padding: 0 14px 12px 60px; }
+.ach-list { border-top: 1px solid var(--line); }
+.ach-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.ach-row:last-child { border-bottom: 0; }
+.ach-row .n { font-weight: 700; font-size: 14.5px; }
+.ach-row .d { font-size: 12.5px; color: var(--text-2); line-height: 1.3; }
+.ach-row.locked .n { color: var(--text-2); }
+.ach-row .when { font-size: 11.5px; font-weight: 700; flex: none; }
+.ach-prog { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.ach-prog .bar-line { flex: 1; }
+.ach-prog small { font-size: 11px; color: var(--text-3); flex: none; }
+
 /* ---------- Medallas ---------- */
 .medal {
   --c: var(--gold);

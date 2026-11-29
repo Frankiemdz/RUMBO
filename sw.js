@@ -5,7 +5,7 @@
  * - Al cambiar CACHE_VERSION se instala la versión nueva y se activa sola (skipWaiting):
  *   la app se recarga automáticamente en cuanto es seguro hacerlo.
  */
-const CACHE_VERSION = 'rumbo-v1.6.1';
+const CACHE_VERSION = 'rumbo-v1.7.0';
 const SHELL = [
   './',
   './css/base.css',
@@ -34,6 +34,9 @@ const SHELL = [
   './js/core/validate.js',
   './js/domain/achievements.js',
   './js/domain/backup.js',
+  './js/domain/counters.js',
+  './js/ui/focus.js',
+  './js/ui/onboarding.js',
   './js/domain/categories.js',
   './js/domain/goals.js',
   './js/domain/ics.js',

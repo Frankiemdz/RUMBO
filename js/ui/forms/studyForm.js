@@ -11,6 +11,7 @@ import {
 import { conflictsFor } from '../../domain/planner.js';
 import { studyToEvent, shareICS, markExported } from '../../domain/ics.js';
 import { kindUI } from '../blockKinds.js';
+import { openFocus } from '../focus.js';
 import { kindOf } from '../../domain/study.js';
 
 export function openStudyForm({ session, date, preset = {}, kind } = {}) {
@@ -48,7 +49,8 @@ export function openStudyForm({ session, date, preset = {}, kind } = {}) {
         <span class="switch"><input type="checkbox" name="done" ${s.done ? 'checked' : ''}><i></i></span></label>
       <label class="field"><span>Notas</span><textarea name="notes" rows="2" placeholder="Qué repasar, dudas…">${esc(s.notes || '')}</textarea></label>
       <div data-errors></div>
-      ${isNew ? '' : `<div class="grid-2">
+      ${isNew ? '' : `<button type="button" class="btn primary block" data-act="focus">${icon('clock')} Empezar concentración</button>
+      <div class="grid-2">
         <button type="button" class="btn" data-act="dup">${icon('copy')} Repetir mañana</button>
         <button type="button" class="btn" data-act="cal">${icon('calendar')} Al calendario</button></div>
         <button type="button" class="btn danger block" data-act="del">${icon('trash')} Eliminar</button>`}
@@ -93,6 +95,7 @@ export function openStudyForm({ session, date, preset = {}, kind } = {}) {
         const a = b.dataset.act;
         if (a === 'dup') { await saveSession({ ...read(), id: newSession().id, createdAt: null, date: addDays(f('date').value, 1), done: false, doneAt: null, calendarExportedAt: null }); close(); toast('Repetida mañana'); }
         if (a === 'cal') exportStudy([store.get('studySessions', s.id)]);
+        if (a === 'focus') { close(); setTimeout(() => openFocus({ session: store.get('studySessions', s.id) || s }), 300); }
         if (a === 'del' && await confirmAction('¿Eliminar?', '', 'Eliminar')) { await deleteSession(s.id); close(); toast('Eliminado'); }
       }));
     },

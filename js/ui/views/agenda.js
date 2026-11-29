@@ -28,6 +28,7 @@ import { openShiftForm, openTemplates, openQuickSchedule, openHabitualForm } fro
 import { openStudyForm } from '../forms/studyForm.js';
 import { openGoalForm } from '../forms/goalForm.js';
 import { kindUI } from '../blockKinds.js';
+import { bump } from '../../domain/counters.js';
 import { dayNav, gestureHint } from './study.js';
 
 const hh = (m) => fromMin(Math.min(Math.max(0, m), 1439));
@@ -211,6 +212,7 @@ export const agenda = {
     const date = ctx.params.d || today();
     bindTimeline(root, {
       async onChange(id, kind, start, end) {
+        bump('drags');
         if (kind === 'shift') {
           const s = store.get('shifts', id);
           if (s) await saveShift({ ...s, start: fromMin(start), end: fromMin(end) });

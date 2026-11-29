@@ -165,7 +165,7 @@ export function habitualShift(date, start) {
   const { hours, breakMin } = store.settings.work;
   const total = Math.round((Number(hours) || 8) * 60) + (Number(breakMin) || 0);
   const end = fromMin(toMin(start) + total);
-  return newShift({ date, start, end, breakMin: Number(breakMin) || 0, type: inferType(start, end) });
+  return newShift({ date, start, end, breakMin: Number(breakMin) || 0, type: inferType(start, end), source: 'habitual' });
 }
 
 export function saveHabitual(patch) {

@@ -320,7 +320,7 @@ export function openQuickSchedule(weekIso) {
         try {
           const dates = [...new Set(entries.map((e) => e.date))];
           if ($('[name="replace"]').checked) await clearDates(dates);
-          const shifts = entries.filter((e) => e.kind === 'shift').map((e) => newShift({ date: e.date, start: e.start, end: e.end, type: e.type, breakMin: 0 }));
+          const shifts = entries.filter((e) => e.kind === 'shift').map((e) => newShift({ date: e.date, start: e.start, end: e.end, type: e.type, breakMin: 0, source: 'quick' }));
           if (shifts.length) await saveShifts(shifts);
           for (const kind of ['rest', 'vacation']) {
             const ds = entries.filter((e) => e.kind === kind).map((e) => e.date);

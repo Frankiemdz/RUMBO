@@ -24,6 +24,7 @@ import { store } from '../core/store.js';
 import { uid } from '../core/utils.js';
 import { addDays, today, weekday, toMin } from '../core/date.js';
 import { validateTask, assertValid } from '../core/validate.js';
+import { bump } from './counters.js';
 
 export const completionId = (taskId, date) => `${taskId}|${date}`;
 
@@ -93,7 +94,7 @@ async function setCompletion(task, iso, done) {
   const id = completionId(task.id, iso);
   if (done) {
     await store.put('completions', {
-      id, taskId: task.id, date: iso, title: task.title,
+      id, taskId: task.id, date: iso, title: task.title, priority: task.priority || null,
       categoryId: task.categoryId, goalId: task.goalId || null, completedAt: Date.now(),
     });
   } else {
@@ -178,6 +179,7 @@ export async function skipOccurrence(task, iso) {
  * - Recurrente: salta la ocurrencia y crea una copia puntual en la nueva fecha.
  */
 export async function postpone(task, iso, toIso) {
+  bump('postpones');
   if (isDone(task.id, iso)) await setDone(task, iso, false);
   if (task.recurrence?.type !== 'weekly') return store.put('tasks', { ...task, date: toIso });
   await skipOccurrence(task, iso);

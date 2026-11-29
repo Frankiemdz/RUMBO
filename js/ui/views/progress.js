@@ -6,7 +6,7 @@ import { icon } from '../components/icons.js';
 import { segmented, medal, empty, ring, barLine } from '../components/components.js';
 import { weeklySeries, monthlySeries, monthHeatmap, habitEvolution, completionHistory, monthLabelShort, weekStats, monthStats } from '../../domain/stats.js';
 import { computeStreaks } from '../../domain/streaks.js';
-import { allAchievements, TIERS, recentAchievements } from '../../domain/achievements.js';
+import { allAchievements, TIERS, recentAchievements, CATEGORIES, computeContext, progressOf } from '../../domain/achievements.js';
 import { completedGoals, PERIODS, periodProgress } from '../../domain/goals.js';
 import { minutesInRange } from '../../domain/shifts.js';
 import { categoryColor } from '../../domain/categories.js';
@@ -100,20 +100,48 @@ function statsView(params) {
   `;
 }
 
-function achievementsView() {
+function achievementsView(params) {
   const list = allAchievements();
+  const ctx = computeContext();
   const unlocked = list.filter((a) => a.unlocked);
-  const locked = list.filter((a) => !a.unlocked);
-  const card = (a) => `<div class="medal-card ${a.unlocked ? '' : 'locked'}">${medal(a)}
-    <div class="n">${esc(a.name)}</div><div class="d">${esc(a.description || '')}</div>
-    <div class="d" style="color:${a.unlocked ? TIERS[a.tier]?.color : 'var(--text-3)'}">${a.unlocked ? new Date(a.unlockedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }) : TIERS[a.tier]?.label}</div></div>`;
+  const recent = [...unlocked].sort((a, b) => b.unlockedAt - a.unlockedAt).slice(0, 6);
+  const row = (a) => {
+    const hidden = a.secret && !a.unlocked;
+    const prog = !a.unlocked && !hidden && a.metric ? progressOf(a, ctx) : null;
+    return `<div class="ach-row ${a.unlocked ? '' : 'locked'}">
+      ${hidden ? `<div class="medal sm locked">${icon('sparkle')}</div>` : medal(a, 'sm')}
+      <div class="grow">
+        <div class="n">${hidden ? 'Logro secreto' : esc(a.name)}</div>
+        <div class="d">${hidden ? 'Sigue usando la app para descubrirlo.' : esc(a.description || '')}</div>
+        ${prog && prog.label ? `<div class="ach-prog">${barLine(prog.ratio, TIERS[a.tier]?.color || 'var(--gold)', 'thin')}<small class="tnum">${prog.label}</small></div>` : ''}
+      </div>
+      <small class="when" style="color:${a.unlocked ? TIERS[a.tier]?.color : 'var(--text-3)'}">${a.unlocked ? new Date(a.unlockedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : (hidden ? '' : TIERS[a.tier]?.label)}</small>
+    </div>`;
+  };
+  const open = params.cat;
   return `
     <div class="card hero" style="margin-top:12px">${ring(unlocked.length / Math.max(1, list.length), { size: 78, stroke: 8, color: 'var(--gold)', font: 17 })}
-      <div><div class="title">${unlocked.length} de ${list.length} medallas</div><div class="msg">Cada paso cuenta. Las medallas no se pierden nunca.</div></div></div>
-    <div class="section-title"><span>Conseguidas</span></div>
-    ${unlocked.length ? `<div class="medal-grid">${unlocked.sort((a, b) => b.unlockedAt - a.unlockedAt).map(card).join('')}</div>` : `<div class="card">${empty('trophy', 'Tu primera medalla está a una tarea de distancia')}</div>`}
-    <div class="section-title"><span>Por desbloquear</span></div>
-    <div class="medal-grid">${locked.map(card).join('')}</div>`;
+      <div><div class="title">${unlocked.length} de ${list.length} logros</div><div class="msg">Cada paso cuenta. Los logros no se pierden nunca.</div></div></div>
+    ${recent.length ? `<div class="section-title"><span>Últimos conseguidos</span></div>
+      <div class="medal-strip">${recent.map((m) => `<div class="item">${medal(m, 'sm')}<div><div class="n">${esc(m.name)}</div><div class="d">${new Date(m.unlockedAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}</div></div></div>`).join('')}</div>` : ''}
+    <div class="section-title"><span>Por categorías</span></div>
+    <div class="stack">${CATEGORIES.map((c) => {
+      const items = list.filter((a) => a.cat === c.id);
+      if (!items.length) return '';
+      const got = items.filter((a) => a.unlocked).length;
+      const isOpen = open === c.id;
+      // Orden: conseguidos primero; después los más cercanos a conseguirse
+      const sorted = [...items].sort((x, y) => (y.unlocked - x.unlocked)
+        || ((y.metric ? progressOf(y, ctx).ratio : 0) - (x.metric ? progressOf(x, ctx).ratio : 0)));
+      return `<div class="ach-cat ${isOpen ? 'open' : ''}">
+        <button class="ach-head" data-action="cat" data-cat="${c.id}">
+          <span class="ico">${icon(c.icon)}</span><b class="grow">${c.name}</b>
+          <span class="tnum hint">${got}/${items.length}</span>${icon(isOpen ? 'chevronD' : 'chevronR', 'chev')}
+        </button>
+        <div class="ach-bar">${barLine(got / items.length, 'var(--gold)', 'thin')}</div>
+        ${isOpen ? `<div class="ach-list">${sorted.map(row).join('')}</div>` : ''}
+      </div>`;
+    }).join('')}</div>`;
 }
 
 export const progress = {
@@ -123,10 +151,14 @@ export const progress = {
   render(params) {
     const tab = params.tab || 'stats';
     return `${segmented([['stats', 'Datos'], ['achievements', 'Mis logros']], tab, 'tab')}
-      ${tab === 'stats' ? statsView(params) : achievementsView()}`;
+      ${tab === 'stats' ? statsView(params) : achievementsView(params)}`;
   },
   actions: {
     tab(el, e, ctx) { ctx.go('progress', { tab: el.dataset.value }); },
+    cat(el, e, ctx) {
+      const cat = ctx.params.cat === el.dataset.cat ? '' : el.dataset.cat;
+      ctx.go('progress', cat ? { tab: 'achievements', cat } : { tab: 'achievements' });
+    },
     month(el, e, ctx) { ctx.go('progress', { tab: 'stats', m: addMonths(ctx.params.m || today(), Number(el.dataset.d)) }); },
   },
 };

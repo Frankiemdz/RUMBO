@@ -10,7 +10,7 @@
 import { COLLECTIONS, createAdapter } from './db.js';
 import { uid } from './utils.js';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 export const DEFAULT_SETTINGS = {
   id: 'settings',
@@ -26,6 +26,7 @@ export const DEFAULT_SETTINGS = {
   work: { starts: [], hours: 8, breakMin: 0 },
   theme: 'salvia',      // 'night' (Noche) | 'rosa' (Pale) | 'salvia' (Salvia, predeterminado)
   themeChosen: false,   // true cuando el usuario elige tema a mano
+  onboarded: false,     // bienvenida completada (o saltada)
   restDays: [],          // días de descanso personales marcados a mano ('YYYY-MM-DD')
   updatedAt: 0,
 };
@@ -77,6 +78,12 @@ class Store extends EventTarget {
         if (st && !st.themeChosen && (!st.theme || st.theme === 'night')) {
           await this.put('settings', { ...st, theme: 'salvia' }, { silent: true });
         }
+      }
+      // v4 -> v5: quien ya usaba la app no tiene que ver la bienvenida.
+      if (meta.version < 5) {
+        const st = this.data.settings.get('settings');
+        const used = st?.name || this.data.tasks.size || this.data.shifts.size || this.data.studySessions.size || this.data.goals.size;
+        if (st && used && !st.onboarded) await this.put('settings', { ...st, onboarded: true }, { silent: true });
       }
       meta.version = SCHEMA_VERSION;
       await this.put('meta', meta, { silent: true });

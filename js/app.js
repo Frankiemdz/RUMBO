@@ -16,6 +16,8 @@ import { icon } from './ui/components/icons.js';
 import { brand } from './ui/components/logo.js';
 import { APP_VERSION } from './config.js';
 import { applyTheme } from './ui/theme.js';
+import { resumeFocus } from './ui/focus.js';
+import { needsOnboarding, openOnboarding } from './ui/onboarding.js';
 import { toast, celebrate, sparks, closeAllSheets } from './ui/components/overlay.js';
 import { evaluateAchievements } from './domain/achievements.js';
 import { toggleDone, isDone } from './domain/tasks.js';
@@ -84,9 +86,22 @@ function render({ animate = false, fresh = false } = {}) {
 }
 
 const rerender = debounce(() => render(), 30);
+/**
+ * Celebración proporcional: los logros grandes (oro y especiales) se celebran a pantalla
+ * completa; los pequeños con un aviso breve; si llegan muchos a la vez, un único aviso.
+ */
 const checkAchievements = debounce(async () => {
   const fresh = await evaluateAchievements();
-  if (fresh.length) celebrate(fresh);
+  if (!fresh.length) return;
+  const openLogros = () => router.go('progress', { tab: 'achievements' });
+  if (fresh.length > 3) {
+    toast(`¡Has desbloqueado ${fresh.length} logros!`, { action: 'Ver', onAction: openLogros, duration: 5000 });
+    return;
+  }
+  const big = fresh.filter((a) => a.tier === 'gold' || a.tier === 'special');
+  const small = fresh.filter((a) => !big.includes(a));
+  small.forEach((a) => toast(`🏅 Logro: ${a.name}`, { action: 'Ver', onAction: openLogros, duration: 4000 }));
+  if (big.length) celebrate(big);
 }, 400);
 
 // ---------- Acciones globales (delegación de eventos) ----------
@@ -203,6 +218,8 @@ async function boot() {
   requestPersistence();
   applyTheme(store.settings.theme);
   router.start();
+  resumeFocus();
+  if (needsOnboarding()) openOnboarding();
   document.body.classList.add('ready');
   document.getElementById('splash')?.remove();
   checkAchievements();

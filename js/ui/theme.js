@@ -31,7 +31,8 @@ export function themeCards(current) {
 
 export async function setTheme(id) {
   applyTheme(id);
-  await store.updateSettings({ theme: id, themeChosen: true });
+  const used = [...new Set([...(store.settings.themesUsed || []), id])];
+  await store.updateSettings({ theme: id, themeChosen: true, themesUsed: used });
 }
 
 /** Selector rápido desde el inicio: el tema cambia al instante para poder comparar */

@@ -12,6 +12,12 @@ import { openTaskForm } from '../forms/taskForm.js';
 import { openShiftForm } from '../forms/shiftForm.js';
 import { openStudyForm } from '../forms/studyForm.js';
 import { openThemePicker } from '../theme.js';
+import { openGoalForm } from '../forms/goalForm.js';
+import { rangeStats } from '../../domain/stats.js';
+import { weekSummary as studyWeek } from '../../domain/study.js';
+import { exportBackup } from '../../domain/backup.js';
+import { bump } from '../../domain/counters.js';
+import { toast } from '../components/overlay.js';
 
 /** localStorage puede fallar en algunos modos del navegador: nunca debe romper la pantalla */
 function safeGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
@@ -114,6 +120,7 @@ export const home = {
         <button class="btn small primary" data-action="save-name">OK</button>
         <button class="icon-btn" data-action="skip-name" aria-label="Ahora no">${icon('x')}</button>
       </div>` : ''}
+      ${weeklySummary(t)}
       <div class="quick-add" role="group" aria-label="Añadir">
         <button data-action="quick-task" style="--c:var(--blue)">${icon('list')}<span>Tarea</span></button>
         <button data-action="quick-shift" style="--c:var(--work)">${icon('briefcase')}<span>Turno</span></button>
@@ -134,7 +141,7 @@ export const home = {
         ${off ? `<div class="shift-row" style="--c:var(--violet)"><div class="ico">${icon(off.kind === 'vacation' ? 'plane' : 'moon')}</div><div class="grow"><div class="t">${off.kind === 'vacation' ? 'Vacaciones' : 'Día libre en el trabajo'}</div></div></div>` : ''}
         ${shifts.map((s) => shiftRow(s)).join('')}
         ${studies.map(studyRow).join('')}
-        ${list.map((x) => taskRow(x, t, { showPriority: true })).join('') || (shifts.length || studies.length ? '' : empty('sun', 'Nada para hoy', 'Pulsa «+» para añadir una actividad.'))}
+        ${list.map((x) => taskRow(x, t, { showPriority: true })).join('') || (shifts.length || studies.length ? '' : empty('sun', 'Nada para hoy', 'Usa los botones de arriba para añadir algo.'))}
       </div>
 
       ${upcoming.length ? `<div class="section-title"><span>Próximos días</span><button data-nav="agenda">Ver agenda</button></div>
@@ -142,6 +149,7 @@ export const home = {
         ? `<div class="list-row" style="--c:var(--work)" data-action="open-shift" data-id="${u.s.id}"><div class="ico">${icon('briefcase')}</div><div class="grow"><b>Trabajo ${u.s.start}–${u.s.end}</b><div class="hint">${formatShort(u.d)}</div></div></div>`
         : `<div class="list-row" style="--c:${priorityColor(u.x)}" data-action="open-task" data-id="${u.x.id}" data-date="${u.d}"><div class="ico">${icon('calendar')}</div><div class="grow"><b>${esc(u.x.title)}</b><div class="hint">${formatShort(u.d)}${u.x.startTime ? ` · ${u.x.startTime}` : ''}</div></div></div>`).join('')}</div>` : ''}
 
+      ${backupReminder()}
       ${installTip()}
     `;
   },
@@ -153,6 +161,10 @@ export const home = {
       if (name) await store.updateSettings({ name });
     },
     'skip-name'(el, e, ctx) { safeSet('rumbo:askName', 'no'); ctx.refresh(); },
+    async backup(el, e, ctx) { await exportBackup(); ctx.refresh(); },
+    'snooze-backup'(el, e, ctx) { safeSet('rumbo:backupSnooze', String(Date.now())); ctx.refresh(); },
+    async 'summary-goal'(el, e, ctx) { await closeSummary(); openGoalForm({ period: 'week' }); },
+    async 'summary-close'(el, e, ctx) { await closeSummary(); ctx.refresh(); },
     'quick-shift'() { openShiftForm({ date: today() }); },
     'quick-study'() { openStudyForm({ date: today(), kind: 'study' }); },
     'quick-hobby'() { openStudyForm({ date: today(), kind: 'hobby' }); },
@@ -175,3 +187,63 @@ function installTip() {
     <button class="icon-btn" data-action="hide-install" aria-label="Ocultar">${icon('x')}</button></div>`;
 }
 home.actions['hide-install'] = () => { localStorage.setItem('rumbo:hideInstall', '1'); document.querySelector('.install-tip')?.remove(); };
+
+/* ---------- Recordatorio de copia de seguridad ---------- */
+const DAY = 86400000;
+function backupReminder() {
+  const s = store.settings;
+  const hasData = store.data.tasks.size + store.data.shifts.size + store.data.studySessions.size + store.data.goals.size > 0;
+  const seeded = store.get('meta', 'seeded')?.at || Date.now();
+  const snooze = Number(safeGet('rumbo:backupSnooze') || 0);
+  const due = !s.lastBackup || Date.now() - s.lastBackup > 14 * DAY;
+  if (!hasData || Date.now() - seeded < 7 * DAY || !due || Date.now() - snooze < 7 * DAY) return '';
+  const days = s.lastBackup ? Math.floor((Date.now() - s.lastBackup) / DAY) : 0;
+  return `<div class="home-card" style="--c:var(--orange)">
+    <div class="ico">${icon('download')}</div>
+    <div class="grow"><b>Guarda una copia de tus datos</b>
+      <div class="hint">${s.lastBackup ? `Tu última copia es de hace ${days} días.` : 'Aún no has hecho ninguna copia.'} Tus datos solo están en este iPhone: si borras la app o los datos de Safari, se pierden.</div>
+      <div class="actions"><button class="btn small primary" data-action="backup">Hacer copia</button>
+      <button class="btn small ghost" data-action="snooze-backup">Más tarde</button></div></div></div>`;
+}
+
+/* ---------- Resumen de la semana anterior ---------- */
+function lastWeek(t) {
+  const from = addDays(startOfWeek(t), -7);
+  return { from, to: addDays(from, 6) };
+}
+function weeklySummary(t) {
+  const { from, to } = lastWeek(t);
+  if (safeGet('rumbo:summary') === from) return '';
+  const seeded = store.get('meta', 'seeded')?.at;
+  if (seeded && new Date(seeded).toISOString().slice(0, 10) > to) return ''; // instalada después
+  const tasks = rangeStats(from, to);
+  let perfect = 0;
+  for (let i = 0; i < 7; i++) { const st = dayStats(addDays(from, i)); if (st.total && st.done === st.total) perfect++; }
+  const work = minutesInRange(from, to);
+  const study = studyWeek(from, 'study').done;
+  const hobby = studyWeek(from, 'hobby').done;
+  const start = new Date(`${from}T00:00:00`).getTime(); const end = start + 7 * DAY;
+  const ach = store.all('achievements').filter((a) => a.unlockedAt >= start && a.unlockedAt < end).length;
+  if (!tasks.done && !work && !study && !hobby && !ach) return '';
+  const cell = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+  const msg = tasks.total && tasks.done / tasks.total >= 0.8 ? '¡Semanón! Así da gusto.'
+    : hobby ? 'Buen equilibrio: también sacaste tiempo para ti.'
+    : 'Cada paso cuenta. Esta semana, a por otra.';
+  return `<div class="home-card summary-card" style="--c:var(--blue)">
+    <div class="ico">${icon('sparkle')}</div>
+    <div class="grow"><b>Tu semana pasada</b><div class="hint">${formatShort(from)} – ${formatShort(to)} · ${msg}</div>
+      <div class="summary-stats">
+        ${cell(`${tasks.done}${tasks.total ? `/${tasks.total}` : ''}`, 'tareas')}
+        ${cell(perfect, perfect === 1 ? 'día redondo' : 'días redondos')}
+        ${cell(ach, ach === 1 ? 'logro' : 'logros')}
+        ${cell(work ? hoursShort(work) : '—', 'trabajo')}
+        ${cell(study ? hoursShort(study) : '—', 'estudio')}
+        ${cell(hobby ? hoursShort(hobby) : '—', 'para ti')}
+      </div>
+      <div class="actions"><button class="btn small primary" data-action="summary-goal">Objetivo para esta semana</button>
+      <button class="btn small ghost" data-action="summary-close">Cerrar</button></div></div></div>`;
+}
+async function closeSummary() {
+  safeSet('rumbo:summary', lastWeek(today()).from);
+  await bump('weeklySummaries');
+}
